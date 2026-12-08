@@ -83,3 +83,9 @@ y el callback del `.then(` pasa a ser `async ([data,packData]) =>` (ya lo es).
 - Enlaces nuevos: Lipo 6 Intense → `lipo6-intense`, Lipo 6 Black → `lipo6-black`,
   BUM Thavage → `thavage`. Macaco OS republica `macaco:catalogo` al abrirse, así que tras
   desplegar basta abrir la app para que el catálogo use las fichas nuevas.
+
+## Afiches de productos sin ficha
+`imagenes` en `catalogo.json` mapea un id `os:<id>` → ruta del afiche en `assets/`; gana sobre la
+foto de Macaco OS. Productos sin ficha se ubican en su filtro por nombre (creatina → Creatinas,
+pre/psychotic → Preentreno, omega/colágeno/magnesio → Bienestar). Pendientes y prompts:
+`docs/imagenes-pendientes/`.
