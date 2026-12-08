@@ -3,12 +3,71 @@
     "id": "pack-grizzly-4kg-oct15",
     "name": "Doble Grizzly · 4 kg",
     "label": "OFERTA SOLO HOY · 15 OCT",
-    "items": ["grizzly-whey", "grizzly-whey"],
+    "items": [
+      "grizzly-whey",
+      "grizzly-whey"
+    ],
     "purpose": "Dos tarros de Fit Protein Grizzly Bear de 2 kg. Elige dos sabores entre Bonobom, Vainilla, Piña colada, Chocolate brownie, Cookies & cream y Mora crema. Oferta válida el jueves 15 de octubre de 2026, sujeta a disponibilidad.",
     "flavorChoice": "2 sabores a elección; indícalos por WhatsApp",
     "productImage": "assets/grizzly-bear-2kg-pareja.png",
     "offerDate": "2026-10-15",
     "offerPrice": 60000
+  },
+  {
+    "id": "oferta-duo-inner",
+    "name": "Dúo Inner",
+    "label": "OFERTA / CREATINA",
+    "items": [
+      "creatina-inner",
+      "creatina-inner"
+    ],
+    "purpose": "Dos Creatina Inner para tener creatina por más tiempo.",
+    "offerPrice": 30000
+  },
+  {
+    "id": "oferta-fuerza-musculo",
+    "name": "Fuerza y Músculo",
+    "label": "OFERTA / CREATINA + PROTEÍNA",
+    "items": [
+      "creatina-inner",
+      "grizzly-whey"
+    ],
+    "purpose": "Creatina Inner y Proteína Grizzly para tu rutina de fuerza y recuperación.",
+    "offerPrice": 47000
+  },
+  {
+    "id": "oferta-energia-entrenar",
+    "name": "Energía para entrenar",
+    "label": "OFERTA / CREATINA + PREENTRENO",
+    "items": [
+      "creatina-inner",
+      "os:pre-hyde"
+    ],
+    "purpose": "Creatina Inner y Pre Hyde para acompañar cada sesión.",
+    "offerPrice": 38000
+  },
+  {
+    "id": "oferta-volumen",
+    "name": "Volumen",
+    "label": "OFERTA / CREATINA + CARBOHIDRATOS",
+    "items": [
+      "creatina-inner",
+      "os:crema-de-arroz"
+    ],
+    "purpose": "Creatina Inner y Crema de arroz para tu etapa de volumen.",
+    "offerPrice": 34000
+  },
+  {
+    "id": "oferta-bienestar-completo",
+    "name": "Bienestar completo",
+    "label": "OFERTA / CREATINA + BIENESTAR",
+    "items": [
+      "creatina-inner",
+      "magnesio",
+      "os:omega-3"
+    ],
+    "purpose": "Creatina Inner, Glicinato de magnesio y Omega 3 para una rutina constante.",
+    "offerPrice": 41000
   },
   {
     "id": "pack-grizzly-duo",

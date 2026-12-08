@@ -10,6 +10,14 @@ test('enlaza por nombre aunque tenga tildes y mayúsculas', () => {
   assert.equal(idCatalogo({ name: 'Omega 3' }), null);
 });
 
+test('Lipo 6 y Thavage usan su ficha del catálogo, no una de "Otros"', () => {
+  assert.equal(idCatalogo({ name: 'Lipo 6 Intense' }), 'lipo6-intense');
+  assert.equal(idCatalogo({ name: 'Lipo 6 Black' }), 'lipo6-black');
+  assert.equal(idCatalogo({ name: 'BUM Thavage' }), 'thavage');
+  const pub = catalogoPublico([{ id: 'lipo-6-intense', name: 'Lipo 6 Intense', stock: 2, price: 20000 }]);
+  assert.deepEqual(pub, { 'lipo6-intense': { agotado: false, imagen: null, precio: 20000 } });
+});
+
 test('el enlace puesto a mano gana', () => {
   assert.equal(idCatalogo({ name: 'Omega 3', catalogoId: 'omega3' }), 'omega3');
 });

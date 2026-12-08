@@ -68,3 +68,18 @@ Justo después de `config = data;products = data.products;` (dentro del `Promise
 
 y el callback del `.then(` pasa a ser `async ([data,packData]) =>` (ya lo es).
 `SUPA_ANON` = la misma anon key pública de `src/services/supabase.js`.
+
+## Qué se muestra (desde el 08-12-2026)
+- Solo productos que vienen en `catalogo_publico` con `agotado: false`. Fichas de
+  `catalogo.json` sin datos en vivo (Pump², Essential, Creatina Ultimate…) no aparecen.
+  Si la lectura en vivo falla, queda `catalogo.json` sin los que tengan `stock: 0`.
+- `ocultos` en `catalogo.json`: nombres que nunca se muestran (Botella APPLIED, Toalla
+  Dymatize, POWR Foods barras). Se comparan sin tildes ni mayúsculas.
+- Un pack se muestra solo si todos sus productos están a la vista con precio.
+  `offerPrice` es su precio fijo (con o sin `offerDate`); sin él, 10% menos.
+  Los packs pueden usar ids `os:<id>` de productos sin ficha (Pre Hyde, Crema de arroz, Omega 3).
+- El afiche de `catalogo.json` manda sobre la foto subida en Macaco OS; la foto solo se usa
+  en productos sin ficha.
+- Enlaces nuevos: Lipo 6 Intense → `lipo6-intense`, Lipo 6 Black → `lipo6-black`,
+  BUM Thavage → `thavage`. Macaco OS republica `macaco:catalogo` al abrirse, así que tras
+  desplegar basta abrir la app para que el catálogo use las fichas nuevas.

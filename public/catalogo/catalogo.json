@@ -1,6 +1,11 @@
 {
   "brand": "Makako Fit",
   "whatsapp": "56948674692",
+  "ocultos": [
+    "Botella APPLIED 500ml",
+    "Toalla Dymatize",
+    "POWR Foods barras (caja 16)"
+  ],
   "products": [
     {
       "id": "musclewhey",

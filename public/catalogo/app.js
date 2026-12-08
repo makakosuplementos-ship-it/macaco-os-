@@ -40,17 +40,19 @@ function getSku(id) { return [...skuProducts(),...packSkus()].find(sku => sku.id
 function packSkus() {
   const skus = skuProducts();
   const todayChile = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  return packs.filter(pack => !pack.offerDate || pack.offerDate === todayChile).map(pack => {
-    const items = pack.items.map(id => skus.find(sku => sku.id === id));
-    const complete = items.every(item => item && hasPrice(item));
-    const originalPrice = complete ? items.reduce((sum,item) => sum + item.price,0) : null;
-    const automaticPrice = complete ? Math.round(originalPrice * 0.9) : null;
-    const price = pack.offerDate ? pack.offerPrice : automaticPrice;
-    return {...pack,name:'Pack ' + pack.name,category:'Packs',brand:'Makako Fit',image:pack.productImage || items[0]?.image,
+  // Un pack se muestra solo si TODOS sus productos están a la vista, con stock y precio.
+  return packs.filter(pack => !pack.offerDate || pack.offerDate === todayChile).flatMap(pack => {
+    const items = (pack.items || []).map(id => skus.find(sku => sku.id === id));
+    if (!items.length || !items.every(item => item && item.stock !== 0 && hasPrice(item))) return [];
+    const originalPrice = items.reduce((sum,item) => sum + item.price,0);
+    const automaticPrice = Math.round(originalPrice * 0.9);
+    // offerPrice = precio fijo de la oferta (con o sin fecha); sin él, 10% menos.
+    const price = Number.isInteger(pack.offerPrice) && pack.offerPrice > 0 ? pack.offerPrice : automaticPrice;
+    return [{...pack,name:'Pack ' + pack.name,category:'Packs',brand:'Makako Fit',image:pack.productImage || items[0]?.image,
       flavor:pack.flavorChoice || items.map(item => item ? item.name + ' · ' + item.brand + ' (' + item.flavor + ')' : '').join(' + '),
       size:items.map(item => item?.size).filter(Boolean).join(' + '),
       components:items,originalPrice,automaticPrice,price,
-      savings:complete && price != null ? Math.max(0,originalPrice-price) : null};
+      savings:Math.max(0,originalPrice-price)}];
   });
 }
 function renderPacks() {
@@ -63,11 +65,15 @@ function renderPacks() {
     <div class="pack-content"><p class="eyebrow">${escapeHTML(pack.label)}</p><h3>${escapeHTML(pack.name)}</h3><p class="pack-purpose">${escapeHTML(pack.purpose || '')}</p>
     <div class="pack-pricing">${hasPrice(pack) ? `<span class="pack-offer-label">${pack.savings > 0 ? 'PRECIO OFERTA' : 'PRECIO PACK'}</span><strong>${money(pack.price)} <small>CLP</small></strong>${pack.originalPrice != null ? `<span>Antes, por separado: ${pack.savings > 0 ? `<s>${money(pack.originalPrice)}</s>` : money(pack.originalPrice)}</span>` : ''}${pack.savings > 0 ? `<span class="pack-savings">Ahorras ${money(pack.savings)}</span>` : ''}` : '<strong>Consultar precio</strong><span>Consulta el precio de esta combinación.</span>'}</div>
     <div class="pack-benefit-heading">¿QUÉ TE APORTA ESTE PACK?</div>
-    <ul class="pack-benefits">${pack.components.map(item => `<li><span class="benefit-check" aria-hidden="true">✓</span><span>${escapeHTML(packBenefit(item.id))}</span></li>`).join('')}</ul>
+    <ul class="pack-benefits">${pack.components.map(item => `<li><span class="benefit-check" aria-hidden="true">✓</span><span>${escapeHTML(packBenefit(item))}</span></li>`).join('')}</ul>
     <details class="pack-includes"><summary>Ver productos incluidos (${pack.components.length})</summary><ul class="pack-components">${pack.components.map(item => `<li><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.brand)} · ${escapeHTML(item.size)} · ${pack.flavorChoice ? 'Sabor a elección' : escapeHTML(item.flavor)}</span></li>`).join('')}</ul></details>
     <button class="primary" data-add-pack="${escapeHTML(pack.id)}">AÑADIR PACK <span>+</span></button></div></article>`).join('');
 }
-function packBenefit(id) {
+function packBenefit(item) {
+  const id = item.id, name = normalize(item.name || '');
+  if (name.includes('pre hyde')) return 'Pre Hyde: preentreno orientado a energía y enfoque para entrenar.';
+  if (name.includes('crema de arroz')) return 'Crema de arroz: carbohidratos de fácil preparación para tus comidas.';
+  if (id.startsWith('os:') && name.startsWith('omega 3')) return 'Omega 3: aporta ácidos grasos esenciales a tu alimentación.';
   if (id.startsWith('musclewhey') || id === 'grizzly-whey') return 'Proteína: apoya la recuperación y el mantenimiento muscular.';
   if (id.startsWith('creatina-')) return 'Creatina: apoya la fuerza y el rendimiento en esfuerzos intensos.';
   if (id === 'cafeina') return 'Cafeína: ayuda a mantenerte alerta y reducir la fatiga.';
@@ -259,11 +265,22 @@ const MACACO_OS = {
 async function aplicarMacacoOS(list) {
   try {
     const response = await fetch(MACACO_OS.url,{headers:{apikey:MACACO_OS.key,authorization:'Bearer ' + MACACO_OS.key},cache:'no-store'});
-    if (!response.ok) return;
+    if (!response.ok) return false;
     const [row] = await response.json();
     const live = row?.productos;
-    if (live && typeof live === 'object' && !Array.isArray(live)) actualizarProductos(list, live);
-  } catch {}
+    if (!live || typeof live !== 'object' || Array.isArray(live)) return false;
+    actualizarProductos(list, live);
+    return true;
+  } catch { return false; }
+}
+
+// Productos que nunca van en el catálogo (se venden sueltos en la tienda), por nombre.
+const ocultoPorNombre = (ocultos, name) => typeof name === 'string' && ocultos.has(normalize(name.trim()));
+
+// Solo lo que existe en Macaco OS y tiene stock. Si la lectura en vivo falló,
+// queda catalogo.json, pero igual sin agotados ni ocultos.
+function soloConStock(list, enVivo, ocultos) {
+  return list.filter(product => product.stock !== 0 && (!enVivo || product.live) && !ocultoPorNombre(ocultos, product.name));
 }
 
 function actualizarProductos(list, live) {
@@ -272,14 +289,16 @@ function actualizarProductos(list, live) {
     if (!Object.hasOwn(live, product.id)) return;
     const info = live[product.id];
     if (!info) return;
+    product.live = true;
     product.stock = info.agotado === true ? 0 : null;
     product.available = info.agotado === false && !product.variants?.length;
     (product.variants || []).forEach(variant => {
       if (info.agotado === true) variant.stock = 0;
       else delete variant.stock;
     });
+    // El afiche de catalogo.json manda; la foto de Macaco OS solo llena fichas sin imagen.
     const image = fotoInventario(info);
-    if (image) product.image = image;
+    if (image && !product.image) product.image = image;
     if (hasPrice({price:info.precio})) {
       product.price = info.precio;
       // El precio es del producto principal; otras presentaciones conservan su precio.
@@ -300,7 +319,8 @@ function actualizarProductos(list, live) {
       imageMissing: !image,
       price: hasPrice({price:info.precio}) ? info.precio : null,
       stock: info.agotado === true ? 0 : null,
-      available: info.agotado === false
+      available: info.agotado === false,
+      live: true
     });
   }
 }
@@ -311,7 +331,9 @@ function fotoInventario(info) {
 Promise.all(['catalogo.json','packs.json'].map(url => fetch(url).then(response => {if (!response.ok) throw new Error('catalog');return response.json();}))).then(async ([data,packData]) => {
   packs = packData;
   config = data;products = data.products;
-  await aplicarMacacoOS(products);
+  const enVivo = await aplicarMacacoOS(products);
+  const ocultos = new Set((data.ocultos || []).filter(name => typeof name === 'string').map(name => normalize(name.trim())));
+  products = soloConStock(products, enVivo, ocultos);
   const ids = new Set([...skuProducts(),...packSkus()].filter(sku => sku.stock !== 0).map(sku => sku.id));
   cart = Object.fromEntries(Object.entries(cart).filter(([id,quantity]) => ids.has(id) && Number.isInteger(quantity) && quantity > 0 && quantity <= 99));
   renderProducts();renderCart();

@@ -19,6 +19,9 @@ export const ENLACES = {
   'venom-inferno': 'venom',
   'preentreno-nitraflex': 'nitraflex',
   'pre-beast': 'beast',
+  'lipo-6-intense': 'lipo6-intense',
+  'lipo-6-black': 'lipo6-black',
+  'bum-thavage': 'thavage',
 };
 
 // El id del catálogo para un producto: el que se le puso a mano, o el del enlace.
