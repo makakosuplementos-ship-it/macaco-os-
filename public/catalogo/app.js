@@ -48,7 +48,7 @@ function packSkus() {
     const automaticPrice = Math.round(originalPrice * 0.9);
     // offerPrice = precio fijo de la oferta (con o sin fecha); sin él, 10% menos.
     const price = Number.isInteger(pack.offerPrice) && pack.offerPrice > 0 ? pack.offerPrice : automaticPrice;
-    return [{...pack,name:'Pack ' + pack.name,category:'Packs',brand:'Makako Fit',image:pack.productImage || items[0]?.image,
+    return [{...pack,name:'Pack ' + pack.name,category:'Packs',brand:'Makako Fit',image:pack.afiche || pack.productImage || items[0]?.image,
       flavor:pack.flavorChoice || items.map(item => item ? item.name + ' · ' + item.brand + ' (' + item.flavor + ')' : '').join(' + '),
       size:items.map(item => item?.size).filter(Boolean).join(' + '),
       components:items,originalPrice,automaticPrice,price,
@@ -57,10 +57,10 @@ function packSkus() {
 }
 function renderPacks() {
   $('#packs-grid').innerHTML = packSkus().map(pack => `<article class="pack-card">
-    <div class="pack-images" data-pack-size="${pack.components.length}">
+    ${pack.afiche ? `<div class="pack-images pack-afiche"><img class="pack-afiche-img" src="${escapeHTML(pack.afiche)}" alt="${escapeHTML(pack.name)}" loading="lazy">` : `<div class="pack-images" data-pack-size="${pack.components.length}">
     <img class="pack-brand" src="assets/wordmark.png" alt="Makako Fit">
     <span class="pack-art-motto">SUPLEMENTA<br>TU DISCIPLINA.</span>
-    <div class="pack-stage">${pack.productImage ? `<img class="pack-pair-art" src="${escapeHTML(pack.productImage)}" alt="Dos tarros Grizzly Bear de 2 kg, del mismo tamaño" loading="lazy">` : pack.components.map(item => `<span class="pack-cutout cutout-${escapeHTML(item.id)}"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy"></span>`).join('')}</div>
+    <div class="pack-stage">${pack.productImage ? `<img class="pack-pair-art" src="${escapeHTML(pack.productImage)}" alt="Dos tarros Grizzly Bear de 2 kg, del mismo tamaño" loading="lazy">` : pack.components.map(item => `<span class="pack-cutout cutout-${escapeHTML(item.id)}"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" loading="lazy"></span>`).join('')}</div>`}
     <span class="pack-badge">${pack.savings > 0 ? '−' + Math.round(pack.savings / pack.originalPrice * 100) + '%' : pack.offerDate ? 'PACK' : '−10%'}</span></div>
     <div class="pack-content"><p class="eyebrow">${escapeHTML(pack.label)}</p><h3>${escapeHTML(pack.name)}</h3><p class="pack-purpose">${escapeHTML(pack.purpose || '')}</p>
     <div class="pack-pricing">${hasPrice(pack) ? `<span class="pack-offer-label">${pack.savings > 0 ? 'PRECIO OFERTA' : 'PRECIO PACK'}</span><strong>${money(pack.price)} <small>CLP</small></strong>${pack.originalPrice != null ? `<span>Antes, por separado: ${pack.savings > 0 ? `<s>${money(pack.originalPrice)}</s>` : money(pack.originalPrice)}</span>` : ''}${pack.savings > 0 ? `<span class="pack-savings">Ahorras ${money(pack.savings)}</span>` : ''}` : '<strong>Consultar precio</strong><span>Consulta el precio de esta combinación.</span>'}</div>
