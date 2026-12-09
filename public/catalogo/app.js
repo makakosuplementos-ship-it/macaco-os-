@@ -1,4 +1,18 @@
 'use strict';
+// Abrir siempre desde arriba: los navegadores dentro de apps (Instagram, Facebook)
+// recuerdan dónde quedó la página y la abren a mitad de los productos.
+// Si el enlace trae #seccion, se respeta y se vuelve a ubicar cuando carga el catálogo.
+const userMoved = {value:false};
+['touchstart','wheel','keydown'].forEach(type => window.addEventListener(type,() => {userMoved.value = true;},{once:true,passive:true}));
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function placeInitialScroll() {
+  if (userMoved.value) return;
+  const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (target) target.scrollIntoView({behavior:'instant',block:'start'});
+  else window.scrollTo({top:0,left:0,behavior:'instant'});
+}
+placeInitialScroll();
+window.addEventListener('pageshow',placeInitialScroll);
 const $ = selector => document.querySelector(selector);
 const money = value => new Intl.NumberFormat('es-CL', {style:'currency',currency:'CLP',maximumFractionDigits:0}).format(value);
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -347,6 +361,7 @@ Promise.all(['catalogo.json','packs.json'].map(url => fetch(url).then(response =
   const ids = new Set([...skuProducts(),...packSkus()].filter(sku => sku.stock !== 0).map(sku => sku.id));
   cart = Object.fromEntries(Object.entries(cart).filter(([id,quantity]) => ids.has(id) && Number.isInteger(quantity) && quantity > 0 && quantity <= 99));
   renderProducts();renderCart();
+  requestAnimationFrame(placeInitialScroll);
 }).catch(() => {
   $('#product-grid').innerHTML = '<p>No pudimos cargar el catálogo. Recarga la página para intentarlo de nuevo.</p>';
   $('#result-count').textContent = '';
