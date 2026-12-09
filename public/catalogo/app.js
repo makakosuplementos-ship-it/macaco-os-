@@ -262,14 +262,14 @@ const MACACO_OS = {
   url:'https://jmvbdjahitdhbvrfblnh.supabase.co/rest/v1/catalogo_publico?select=productos',
   key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptdmJkamFoaXRkaGJ2cmZibG5oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxODU2ODksImV4cCI6MjA5NTc2MTY4OX0.6q_M4V6y53sUEr-20MzkSOTZTLL5nthwLLFLPhCsi8o'
 };
-async function aplicarMacacoOS(list) {
+async function aplicarMacacoOS(list, imagenes = {}) {
   try {
     const response = await fetch(MACACO_OS.url,{headers:{apikey:MACACO_OS.key,authorization:'Bearer ' + MACACO_OS.key},cache:'no-store'});
     if (!response.ok) return false;
     const [row] = await response.json();
     const live = row?.productos;
     if (!live || typeof live !== 'object' || Array.isArray(live)) return false;
-    actualizarProductos(list, live);
+    actualizarProductos(list, live, imagenes);
     return true;
   } catch { return false; }
 }
@@ -283,7 +283,12 @@ function soloConStock(list, enVivo, ocultos) {
   return list.filter(product => product.stock !== 0 && (!enVivo || product.live) && !ocultoPorNombre(ocultos, product.name));
 }
 
-function actualizarProductos(list, live) {
+// Productos sin ficha: las creatinas van a su filtro y no a "Otros".
+function categoriaPorNombre(name) {
+  return /creatina|creatine|dragon pharma/.test(normalize(name)) ? 'Creatinas' : 'Otros';
+}
+
+function actualizarProductos(list, live, imagenes = {}) {
   const fichasExistentes = new Set(list.map(product => product.id));
   list.forEach(product => {
     if (!Object.hasOwn(live, product.id)) return;
@@ -310,11 +315,12 @@ function actualizarProductos(list, live) {
   for (const [id, info] of Object.entries(live)) {
     if (!id.startsWith('os:') || fichasExistentes.has(id) ||
         typeof info?.nombre !== 'string' || !info.nombre.trim()) continue;
-    const image = fotoInventario(info);
+    // Afiche puesto en catalogo.json ("imagenes") > foto de Macaco OS > logo.
+    const image = (imagenes[id] && String(imagenes[id])) || fotoInventario(info);
     list.push({
       id,
       name: info.nombre.trim(),
-      category: 'Otros',
+      category: categoriaPorNombre(info.nombre),
       image: image || 'assets/logo.png',
       imageMissing: !image,
       price: hasPrice({price:info.precio}) ? info.precio : null,
@@ -331,7 +337,7 @@ function fotoInventario(info) {
 Promise.all(['catalogo.json','packs.json'].map(url => fetch(url).then(response => {if (!response.ok) throw new Error('catalog');return response.json();}))).then(async ([data,packData]) => {
   packs = packData;
   config = data;products = data.products;
-  const enVivo = await aplicarMacacoOS(products);
+  const enVivo = await aplicarMacacoOS(products,data.imagenes || {});
   const ocultos = new Set((data.ocultos || []).filter(name => typeof name === 'string').map(name => normalize(name.trim())));
   products = soloConStock(products, enVivo, ocultos);
   const ids = new Set([...skuProducts(),...packSkus()].filter(sku => sku.stock !== 0).map(sku => sku.id));

@@ -1,6 +1,11 @@
 {
   "brand": "Makako Fit",
   "whatsapp": "56948674692",
+  "imagenes": {
+    "os:creatina-4active-1kg": "assets/creatina-4active-1kg-makako.webp",
+    "os:creatina-prosupps-1kg": "assets/creatina-prosupps-1kg-makako.webp",
+    "os:drag%C3%B3n-pharma": "assets/dragon-pharma-makako.webp"
+  },
   "ocultos": [
     "Botella APPLIED 500ml",
     "Toalla Dymatize",
