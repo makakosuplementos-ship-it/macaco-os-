@@ -2,9 +2,19 @@
   "brand": "Makako Fit",
   "whatsapp": "56948674692",
   "imagenes": {
+    "os:col%C3%A1geno": "assets/colageno-makako.webp",
     "os:creatina-4active-1kg": "assets/creatina-4active-1kg-makako.webp",
+    "os:creatina-dragon-pharma-300g": "assets/creatina-dragon-300g-makako.webp",
     "os:creatina-prosupps-1kg": "assets/creatina-prosupps-1kg-makako.webp",
-    "os:drag%C3%B3n-pharma": "assets/dragon-pharma-makako.webp"
+    "os:creatina-raw-500gr": "assets/creatina-raw-500g-makako.webp",
+    "os:crema-de-arroz": "assets/crema-de-arroz-makako.webp",
+    "os:drag%C3%B3n-pharma": "assets/dragon-pharma-makako.webp",
+    "os:gel-go!-energy-(caja-10)": "assets/gel-go-energy-makako.webp",
+    "os:jetfuel-superburn": "assets/jetfuel-superburn-makako.webp",
+    "os:omega-3": "assets/omega3-90-makako.webp",
+    "os:pre-cbum": "assets/pre-cbum-makako.webp",
+    "os:pre-hyde": "assets/pre-hyde-makako.webp",
+    "os:psychotic-gold-watermelon": "assets/psychotic-gold-watermelon-makako.webp"
   },
   "ocultos": [
     "Botella APPLIED 500ml",

@@ -22,7 +22,8 @@
       "creatina-inner"
     ],
     "purpose": "Dos Creatina Inner para tener creatina por más tiempo.",
-    "offerPrice": 30000
+    "offerPrice": 30000,
+    "afiche": "assets/oferta-duo-inner.webp"
   },
   {
     "id": "oferta-fuerza-musculo",
@@ -33,7 +34,8 @@
       "grizzly-whey"
     ],
     "purpose": "Creatina Inner y Proteína Grizzly para tu rutina de fuerza y recuperación.",
-    "offerPrice": 47000
+    "offerPrice": 47000,
+    "afiche": "assets/oferta-fuerza-musculo.webp"
   },
   {
     "id": "oferta-energia-entrenar",
@@ -44,7 +46,8 @@
       "os:pre-hyde"
     ],
     "purpose": "Creatina Inner y Pre Hyde para acompañar cada sesión.",
-    "offerPrice": 38000
+    "offerPrice": 38000,
+    "afiche": "assets/oferta-energia-entrenar.webp"
   },
   {
     "id": "oferta-volumen",
@@ -55,7 +58,8 @@
       "os:crema-de-arroz"
     ],
     "purpose": "Creatina Inner y Crema de arroz para tu etapa de volumen.",
-    "offerPrice": 34000
+    "offerPrice": 34000,
+    "afiche": "assets/oferta-volumen.webp"
   },
   {
     "id": "oferta-bienestar-completo",
@@ -67,7 +71,8 @@
       "os:omega-3"
     ],
     "purpose": "Creatina Inner, Glicinato de magnesio y Omega 3 para una rutina constante.",
-    "offerPrice": 41000
+    "offerPrice": 41000,
+    "afiche": "assets/oferta-bienestar-completo.webp"
   },
   {
     "id": "pack-grizzly-duo",
