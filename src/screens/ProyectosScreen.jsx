@@ -8,7 +8,7 @@ import { Screen } from '../components/Screen.jsx';
 import { useApp, ventasDelMes, sumarTotal, gastosDelMes, sumarGastos, ventasPorCanal } from '../store.jsx';
 import {
   SOCIOS, RESPONSABLES, ESTADOS, listarProyectos, resumenProyecto, resumenSocios,
-  crearProyecto, editarRegistro, crearTarea, marcarTarea, registrarAporte, eliminarProyecto, eliminarRegistro,
+  crearProyecto, editarRegistro, ROLES, agregarPlanTraspaso, confirmarPlan, PROYECTO_TRASPASO, crearTarea, marcarTarea, registrarAporte, eliminarProyecto, eliminarRegistro,
 } from '../domain/proyectos.js';
 
 const CLAVE_YO = 'macaco:yo'; // quién usa ESTE dispositivo (no se sincroniza)
@@ -112,6 +112,14 @@ function ListaProyectos({ lista, abrir, hacer, c }) {
       </div>
 
       {items.map(r => <TarjetaProyecto key={r.proyecto.id} r={r} onClick={() => abrir(r.proyecto.id)} />)}
+
+      {!lista.some(r => r.id === PROYECTO_TRASPASO.id) && (
+        <Card style={{ marginBottom: 10 }} accent={`${MACACO.cyan}55`}>
+          <div style={{ fontSize: 14.5, fontWeight: 700 }}>Plan sugerido: capacitación y traspaso de finanzas</div>
+          <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.45, margin: '6px 0 10px' }}>8 pasos con fechas propuestas para que Papá lleve las finanzas con IA. Los dos pueden editarlo.</div>
+          <button style={principal} onClick={() => hacer(l => agregarPlanTraspaso(l))}>AGREGAR PLAN</button>
+        </Card>
+      )}
 
       {nuevo
         ? <FormProyecto onCancelar={() => setNuevo(false)} onGuardar={(d) => hacer(l => crearProyecto(l, d, c())) && setNuevo(false)} />
@@ -237,6 +245,13 @@ function DetalleProyecto({ lista, p, yo, hacer, c, cerrar }) {
         </div>
       </Card>
 
+      {p.propuesta && (
+        <div style={{ background: MACACO.orangeDim, border: `1px solid ${MACACO.orange}55`, borderRadius: 12, padding: '10px 12px', marginBottom: 12, fontSize: 12.5, lineHeight: 1.45 }}>
+          <b style={{ color: MACACO.orange }}>Plan propuesto.</b> Las tareas y fechas son una sugerencia: cámbialas, borra o agrega las que quieras. Cuando los dos estén de acuerdo, confírmalo.
+          <div><button style={{ ...principal, marginTop: 8 }} onClick={() => hacer(l => confirmarPlan(l, p.id))}>CONFIRMAR PLAN</button></div>
+        </div>
+      )}
+
       <SectionTitle right={`${pendientes.length} pendiente${pendientes.length === 1 ? '' : 's'}`}>Metas y tareas</SectionTitle>
       <Card style={{ marginBottom: 12 }} padding={12}>
         {r.tareas.length === 0 && <div style={{ fontSize: 13, color: MACACO.textMuted, padding: '4px 2px 10px' }}>Aún no hay tareas. Divide el proyecto en pasos concretos con responsable y fecha.</div>}
@@ -302,7 +317,7 @@ function FilaTarea({ t, marcar, borrar }) {
         <div style={{ fontSize: 11, color: atrasada ? MACACO.danger : MACACO.textMuted, marginTop: 2 }}>
           <span style={{ color: COLOR_SOCIO[t.responsable] }}>●</span> {t.responsable === 'Ambos' ? 'Los dos' : t.responsable}
           {t.fechaLimite && ` · ${fechaCorta(t.fechaLimite)}`}{atrasada && ' · atrasada'}
-          {t.hecha && t.hechaPor && ` · hecha por ${t.hechaPor}`}
+          {t.hecha && t.hechaPor && ` · hecha por ${t.hechaPor}`}{t.propuesta && <span style={{ color: MACACO.orange }}> · propuesta</span>}
         </div>
       </div>
       <button onClick={borrar} style={{ background: 'none', border: 'none', color: MACACO.textMuted, cursor: 'pointer', padding: 2 }}><Icon.trash size={14} /></button>
@@ -337,7 +352,10 @@ function Socios({ lista }) {
       {socios.map(s => (
         <Card key={s.socio} accent={`${COLOR_SOCIO[s.socio]}55`} style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: COLOR_SOCIO[s.socio] }}>{s.socio}</div>
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: COLOR_SOCIO[s.socio] }}>{s.socio}</div>
+              <div style={{ fontSize: 12, color: MACACO.textDim, marginTop: 2 }}>{ROLES[s.socio]}</div>
+            </div>
             <div style={{ fontSize: 12, color: MACACO.textDim }}>{s.avances} avance{s.avances === 1 ? '' : 's'} escrito{s.avances === 1 ? '' : 's'}</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 10 }}>

@@ -4,7 +4,7 @@
 // Se puede cambiar en `config.metaPlan = { base, desde: 'AAAA-MM', pct }`;
 // si no existe se usa PLAN_BASE. Ticket objetivo: $30.000.
 import { ventasDelMes, sumarTotal, contarTransacciones } from '../store/selectors.js';
-import { proyectoUrgente, resumenSocios } from './proyectos.js';
+import { proyectoUrgente, resumenSocios, listarProyectos } from './proyectos.js';
 
 export const PLAN_BASE = { base: 3_000_000, desde: '2026-12', pct: 10, ticket: 30_000 };
 
@@ -51,6 +51,15 @@ export function tablero({ ventas = [], caja = 0, config = {}, proyectos = [] }, 
   const colchon = Number(config.colchonMinimo) || 0;
   const urgente = proyectoUrgente(proyectos, hoy);
   const socios = resumenSocios(proyectos, hoy);
+  // Proyectos en avance: tareas hechas / total de los proyectos en marcha
+  const enMarcha = listarProyectos(proyectos, hoy).filter(r => r.proyecto.estado === 'activo');
+  const avance = {
+    proyectos: enMarcha.length,
+    hechas: enMarcha.reduce((n, r) => n + r.hechas, 0),
+    total: enMarcha.reduce((n, r) => n + r.total, 0),
+    lista: enMarcha.map(r => ({ id: r.proyecto.id, nombre: r.proyecto.nombre, hechas: r.hechas, total: r.total, dias: r.dias, semaforo: r.semaforo })),
+    porSocio: socios.map(x => ({ socio: x.socio, pendientes: x.pendientes.length, atrasadas: x.atrasadas })),
+  };
   return {
     ventas: {
       vendido, meta, pct: meta ? Math.round((vendido / meta) * 100) : 0, falta,
@@ -70,5 +79,6 @@ export function tablero({ ventas = [], caja = 0, config = {}, proyectos = [] }, 
     caja: { saldo: caja, colchon, bajo: colchon > 0 && caja < colchon, libre: Math.max(0, caja - colchon) },
     proyecto: urgente,
     socios,
+    avance,
   };
 }

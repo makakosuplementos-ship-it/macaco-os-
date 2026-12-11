@@ -78,6 +78,12 @@ Tests: `npm test` (node --test, todos los `src/**/*.test.js`).
 - **Portada 80/20** (`domain/tablero.js`): misión en una línea + meta del mes + 4 cajas que se abren
   (ventas vs meta, ticket promedio vs $30.000, caja vs colchón, proyecto más urgente). Meta: $3.000.000
   en dic-2026 y +10% mensual (`config.metaPlan` la cambia; si no existe, `PLAN_BASE`).
+  Caja 2 = proyectos en avance (tareas hechas de total + pendientes por socio). Botones Roadmap a 1 año
+  y Plan de marketing (`domain/roadmap.js`): objetivos $10M/mes totales y $4–5M/mes la tienda; marketing
+  (creativos/semana, % inversión, ROAS) son PROPUESTAS editables en `macaco:estrategia` (`rm:*`, `mk:*`).
+- **Roles**: Felipe = marketing y ventas; Papá = contabilidad, finanzas y control de gestión (`ROLES`).
+  Plan sugerido `Capacitación y traspaso de finanzas` (`agregarPlanTraspaso`, tareas con `propuesta: true`
+  hasta `confirmarPlan`).
 
 ## Datos del negocio (viven en `macaco:config`, se editan en Sistema)
 - Meta mensual $2.100.000 · meta diaria $70.000 · colchón de caja $200.000 · alerta de stock 3 u
