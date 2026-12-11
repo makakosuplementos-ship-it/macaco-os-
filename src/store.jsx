@@ -281,6 +281,11 @@ export function AppProvider({ children }) {
     commit({ estrategia: v });
   }, [commit]);
 
+  // Proyectos y socios: `fn` es una regla pura de domain/proyectos.js que
+  // recibe la lista y devuelve la nueva (lanza error si la entrada es inválida).
+  const cambiarProyectos = useCallback((fn) =>
+    commit({ proyectos: fn(ref.current.proyectos || []) }), [commit]);
+
   const reintentarSync = useCallback(() => persist.reintentar(), [persist]);
 
   const valor = useMemo(() => ({
@@ -289,7 +294,7 @@ export function AppProvider({ children }) {
     registrarVenta, cancelarVenta, moverStock, registrarGasto, registrarCompra, anularCompra,
     ajustarCaja, pagarDeuda, registrarOrden, cancelarOrden, recibirPedido,
     agregarProducto, editarProducto, agregarDeuda, editarDeuda, eliminarDeuda, setConfig,
-    actualizarPedido, eliminarPedido, decidirCorteza, guardarEstrategia,
+    actualizarPedido, eliminarPedido, decidirCorteza, guardarEstrategia, cambiarProyectos,
   }), [estado, cargandoDB, errorDB, sync]); // eslint-disable-line
 
   return <AppContext.Provider value={valor}>{children}</AppContext.Provider>;

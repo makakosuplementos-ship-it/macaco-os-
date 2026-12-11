@@ -1,5 +1,6 @@
 // Claves de app_data (también son las de localStorage) y datos iniciales.
 import { calcStatus } from '../domain/ledger.js';
+import { PROYECTO_SHOPIFY } from '../domain/proyectos.js';
 
 // estado → clave en app_data.
 export const CLAVES = {
@@ -13,6 +14,7 @@ export const CLAVES = {
   pedidos:     'macaco:pedidos',
   corteza:     'macaco:corteza',
   estrategia:  'macaco:estrategia',
+  proyectos:   'macaco:proyectos',
 };
 
 export const PRODUCTOS_INICIAL = [
@@ -51,4 +53,5 @@ export const SEMILLAS = {
   pedidos:     [],
   corteza:     {},
   estrategia:  {},
+  proyectos:   [PROYECTO_SHOPIFY],
 };

@@ -13,6 +13,7 @@ import GastoScreen from './screens/GastoScreen.jsx';
 import CortezaScreen from './screens/CortezaScreen.jsx';
 import EstrategiaScreen from './screens/EstrategiaScreen.jsx';
 import EquipoScreen from './screens/EquipoScreen.jsx';
+import ProyectosScreen from './screens/ProyectosScreen.jsx';
 import PortadaScreen from './screens/PortadaScreen.jsx';
 import AreaScreen from './screens/AreaScreen.jsx';
 import { DB_HABILITADO } from './services/supabase.js';
@@ -127,7 +128,7 @@ function DBStatusBadge({ error, sync, onReintentar }) {
   );
 }
 
-const APP_VERSION = '1793893219';
+const APP_VERSION = '1796996013';
 
 function AppInner() {
   const [screen, setScreen]           = useState('cerebro');
@@ -189,6 +190,7 @@ function AppInner() {
     corteza:    <CortezaScreen go={go} areaInicial={areaCorteza} />,
     estrategia: <EstrategiaScreen go={go} />,
     equipo:     <EquipoScreen go={go} />,
+    proyectos:  <ProyectosScreen go={go} tabInicial={areaCorteza} />,
     cerebro:    <PortadaScreen go={go} />,
     area:       <AreaScreen go={go} areaId={areaCorteza} />,
     inventario: <InventarioScreen go={go} />,
@@ -287,7 +289,7 @@ function AppInner() {
             </div>
           )}
 
-          <BottomNav active={['home', 'corteza', 'equipo', 'area', 'gasto', 'estrategia'].includes(screen) ? 'cerebro' : screen} go={go} />
+          <BottomNav active={['home', 'corteza', 'equipo', 'proyectos', 'area', 'gasto', 'estrategia'].includes(screen) ? 'cerebro' : screen} go={go} />
         </div>
       </IOSDevice>
     </div>

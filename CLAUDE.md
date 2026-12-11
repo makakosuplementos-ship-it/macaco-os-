@@ -68,6 +68,13 @@ Tests: `npm test` (node --test, todos los `src/**/*.test.js`).
 - **Finanzas** con estadísticas y gráficos animados (`domain/finanzas.js`, `components/graficos.jsx`).
 - **Modo demo** (`npm run build:demo`): app completa sin Supabase, para revisar antes de desplegar.
 - selfDestroying SW activo; version check con /version.json.
+- **Proyectos y socios** (`screens/ProyectosScreen.jsx`, reglas en `domain/proyectos.js`): se entra
+  desde la portada. Proyectos con responsable, objetivo, fecha límite y capital; tareas con
+  responsable/fecha; aportes (plata y/o avance) por socio. Todo en UNA lista plana
+  `macaco:proyectos` (registros `tipo: proyecto|tarea|aporte` con `id`) para que la fusión de dos
+  celulares no pise nada. El socio se declara por dispositivo (`localStorage macaco:yo`, no se
+  sincroniza). Un aporte NO mueve la caja. Pestaña Procesos: ciclo Comprar→Stock→Vender→Caja→Pagar→Crecer
+  con números reales.
 
 ## Datos del negocio (viven en `macaco:config`, se editan en Sistema)
 - Meta mensual $2.100.000 · meta diaria $70.000 · colchón de caja $200.000 · alerta de stock 3 u

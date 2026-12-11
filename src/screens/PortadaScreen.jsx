@@ -1,7 +1,7 @@
 // Portada: el cerebro. Un mapa de puntos de luz, un punto por área; debajo, la
 // caja y cómo va el día. Arriba, UN solo paso para hoy.
 import { useMemo } from 'react';
-import { MACACO } from '../theme.js';
+import { MACACO, clp } from '../theme.js';
 import { useApp } from '../store.jsx';
 import { escanearCorteza } from '../corteza.js';
 import { areasPortada, ahoraPaso } from '../domain/portada.js';
@@ -9,12 +9,14 @@ import { CerebroMapa } from '../components/CerebroMapa.jsx';
 import { Icon } from '../components/ui.jsx';
 import { ResumenInicio } from '../components/ResumenInicio.jsx';
 import { resumenInicio } from '../domain/inicio.js';
+import { proyectoUrgente } from '../domain/proyectos.js';
 
 const fino = { fontWeight: 300 };
 const etiqueta = { fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase' };
 
 export default function PortadaScreen({ go }) {
-  const { productos, ventas, gastos, deudas, caja, config, corteza, sync, pedidos, movimientos, estrategia } = useApp();
+  const { productos, ventas, gastos, deudas, caja, config, corteza, sync, pedidos, movimientos, estrategia, proyectos } = useApp();
+  const urgente = useMemo(() => proyectoUrgente(proyectos || []), [proyectos]);
   const resumen = useMemo(() => resumenInicio({ ventas, config, pedidos }), [ventas, config, pedidos]);
 
   const areas = useMemo(() => areasPortada({ productos, ventas, gastos, deudas, caja, config }),
@@ -53,6 +55,28 @@ export default function PortadaScreen({ go }) {
         )}
       </div>
 
+      {/* Proyecto de los socios con la fecha límite más cercana */}
+      <button onClick={() => go('proyectos')} style={{
+        width: '100%', textAlign: 'left', marginTop: 22, background: MACACO.card, border: `1px solid ${MACACO.border}`, borderRadius: 16,
+        padding: '13px 15px', cursor: 'pointer', fontFamily: 'inherit', color: MACACO.text, display: 'block',
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ ...etiqueta, color: MACACO.primary, fontSize: 10.5 }}>Proyectos y socios</span>
+          <span style={{ fontSize: 12, color: MACACO.textDim }}>Ver todo →</span>
+        </div>
+        {urgente ? (<>
+          <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>{urgente.proyecto.nombre}</div>
+          <div style={{ fontSize: 12.5, color: urgente.dias !== null && urgente.dias <= 3 ? MACACO.ambar : MACACO.textDim, marginTop: 3 }}>
+            {urgente.dias === null ? 'Sin fecha límite' : urgente.dias < 0 ? `Atrasado ${-urgente.dias} días` : urgente.dias === 0 ? 'Vence hoy' : `Faltan ${urgente.dias} días`}
+            {` · ${urgente.avance}% avance`}
+            {urgente.capital ? ` · ${clp(urgente.aportado)} de ${clp(urgente.capital)}` : ''}
+          </div>
+          <div style={{ height: 4, background: 'rgba(255,255,255,0.07)', borderRadius: 999, marginTop: 9, overflow: 'hidden' }}>
+            <div style={{ width: `${urgente.avance}%`, height: '100%', background: MACACO.primary }} />
+          </div>
+        </>) : <div style={{ fontSize: 13.5, color: MACACO.textDim, marginTop: 6 }}>Crea el primer proyecto: responsable, metas, fecha y capital.</div>}
+      </button>
+
       {/* Mapa */}
       <div style={{ margin: '14px -20px 0' }}>
         <CerebroMapa nodos={areas} onElegir={abrir} alto={410} />
@@ -68,8 +92,8 @@ export default function PortadaScreen({ go }) {
 
       {/* Enlaces discretos */}
       <div style={{ display: 'flex', gap: 22, marginTop: 22, flexWrap: 'wrap' }}>
-        {[['Tu equipo · 12 asesores', 'equipo'], ['Más datos del día', 'home'], ['Decisiones del cerebro', 'corteza'], ['Estrategia 2027–2031', 'estrategia']].map(([t, d]) => (
-          <button key={d} onClick={() => go(d)} style={{
+        {[['Procesos de la empresa', 'proyectos', 'procesos'], ['Tu equipo · 12 asesores', 'equipo'], ['Más datos del día', 'home'], ['Decisiones del cerebro', 'corteza'], ['Estrategia 2027–2031', 'estrategia']].map(([t, d, sub]) => (
+          <button key={d + (sub || '')} onClick={() => go(d, sub)} style={{
             background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0,
             fontSize: 13, fontWeight: 400, color: MACACO.textDim, textDecoration: 'underline', textUnderlineOffset: 4,
           }}>{t}</button>
