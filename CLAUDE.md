@@ -48,6 +48,10 @@ src/
 api/db.js          — proxy Vercel serverless → Supabase
 public/catalogo/   — catálogo público Makako Fit (estático) en /catalogo/; lee agotado,
                      foto y precio de la vista catalogo_publico. Ver docs/CATALOGO-WEB.md
+public/tareas/     — app APARTE de Tareas y Roadmap de los socios (HTML estático, instalable). Tablas
+                     propias tr_* en Supabase (RLS: plan_es_miembro), login por socio, agente en la
+                     función tareas-agente (clave ANTHROPIC_API_KEY como secreto de Supabase). No usa app_data
+                     salvo LECTURA de ventas/caja/config para la meta. Fuente: supabase/functions/tareas-agente.
 public/version.json — fuerza recarga si la versión no coincide con APP_VERSION
 ```
 Tests: `npm test` (node --test, todos los `src/**/*.test.js`).

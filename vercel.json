@@ -1,5 +1,14 @@
 {
   "redirects": [
-    { "source": "/catalogo", "destination": "/catalogo/", "permanent": false }
+    {
+      "source": "/catalogo",
+      "destination": "/catalogo/",
+      "permanent": false
+    },
+    {
+      "source": "/tareas",
+      "destination": "/tareas/",
+      "permanent": false
+    }
   ]
 }
