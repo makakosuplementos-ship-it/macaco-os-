@@ -4,6 +4,7 @@
 //   { tipo: 'proyecto', id, nombre, objetivo, responsable, fechaLimite, capital, estado, creadoEn, creadoPor }
 //   { tipo: 'tarea',    id, proyectoId, titulo, responsable, fechaLimite, hecha, hechaEn, hechaPor, creadoEn, creadoPor }
 //   { tipo: 'aporte',   id, proyectoId, socio, monto, nota, creadoEn }
+//   { tipo: 'hito',     id, proyectoId, titulo, horizonte, fecha, responsable, hecho, hechoEn, hechoPor, nota }
 // Lista plana con `id` en cada registro: la fusión de dos celulares
 // (store/fusion.js) trabaja registro por registro, así que si Felipe marca una
 // tarea y su papá anota un aporte al mismo tiempo, se guardan las dos cosas.
@@ -51,11 +52,13 @@ export function crearProyecto(lista, datos, c) {
 
 export function editarRegistro(lista, id, cambios) {
   if (cambios.fechaLimite !== undefined && !fechaValida(cambios.fechaLimite)) throw new Error('Fecha límite inválida.');
+  if (cambios.fecha !== undefined && (!cambios.fecha || !fechaValida(cambios.fecha))) throw new Error('Fecha inválida.');
   if (cambios.capital !== undefined && !montoValido(cambios.capital)) throw new Error('Capital inválido.');
   const limpios = { ...cambios };
   if ('capital' in limpios) limpios.capital = aMonto(limpios.capital);
   if ('nombre' in limpios) { limpios.nombre = texto(limpios.nombre); if (!limpios.nombre) throw new Error('El nombre no puede quedar vacío.'); }
-  if ('titulo' in limpios) { limpios.titulo = texto(limpios.titulo); if (!limpios.titulo) throw new Error('La tarea no puede quedar vacía.'); }
+  if ('titulo' in limpios) { limpios.titulo = texto(limpios.titulo); if (!limpios.titulo) throw new Error('El título no puede quedar vacío.'); }
+  if ('nota' in limpios) limpios.nota = texto(limpios.nota);
   if (!lista.some(r => r.id === id)) throw new Error('No existe ese registro.');
   return lista.map(r => (r.id === id ? { ...r, ...limpios } : r));
 }
@@ -100,6 +103,64 @@ export function eliminarProyecto(lista, id) {
 }
 
 export const eliminarRegistro = (lista, id) => lista.filter(r => r.id !== id);
+
+// ── Hitos (el "controller") ───────────────────────────────────────────────
+// Cada hito vive en un horizonte (mes, trimestre, semestre, año) y tiene fecha.
+export const HORIZONTES = { mensual: 'Mes', trimestral: 'Trimestre', semestral: 'Semestre', anual: 'Año' };
+
+export function crearHito(lista, proyectoId, datos, c) {
+  const { ahora, genId, socio } = ctx(c);
+  if (!lista.some(r => r.tipo === 'proyecto' && r.id === proyectoId)) throw new Error('Proyecto no encontrado.');
+  const titulo = texto(datos.titulo);
+  if (!titulo) throw new Error('El hito necesita un título.');
+  if (!HORIZONTES[datos.horizonte]) throw new Error('Elige si es del mes, trimestre, semestre o año.');
+  if (!datos.fecha || !fechaValida(datos.fecha)) throw new Error('El hito necesita una fecha.');
+  const h = {
+    tipo: 'hito', id: datos.id || genId(), proyectoId, titulo, horizonte: datos.horizonte, fecha: datos.fecha,
+    responsable: RESPONSABLES.includes(datos.responsable) ? datos.responsable : AMBOS,
+    hecho: false, hechoEn: null, hechoPor: null, nota: '', creadoEn: ahora, creadoPor: socio,
+  };
+  return [h, ...lista];
+}
+
+export function marcarHito(lista, id, hecho, c) {
+  const { ahora, socio } = ctx(c);
+  return lista.map(r => (r.id === id && r.tipo === 'hito'
+    ? { ...r, hecho: !!hecho, hechoEn: hecho ? ahora : null, hechoPor: hecho ? socio : null }
+    : r));
+}
+
+// hecho · atrasado (venció y no se hizo) · proximo (vence en 45 días o menos) · futuro
+export function estadoHito(h, hoy = new Date()) {
+  if (h.hecho) return 'hecho';
+  const d = diasRestantes(h.fecha, hoy);
+  if (d === null) return 'futuro';
+  return d < 0 ? 'atrasado' : d <= 45 ? 'proximo' : 'futuro';
+}
+
+// Hitos de un horizonte, listos para mostrar: atrasados, luego lo que viene, luego lo hecho.
+export function hitosDeHorizonte(lista = [], horizonte, hoy = new Date()) {
+  const nombre = Object.fromEntries(lista.filter(r => r.tipo === 'proyecto').map(p => [p.id, p.nombre]));
+  const activos = new Set(lista.filter(r => r.tipo === 'proyecto' && r.estado !== 'listo').map(p => p.id));
+  const orden = { atrasado: 0, proximo: 1, futuro: 1, hecho: 2 };
+  return lista.filter(r => r.tipo === 'hito' && r.horizonte === horizonte && activos.has(r.proyectoId))
+    .map(h => ({ ...h, proyecto: nombre[h.proyectoId], estado: estadoHito(h, hoy), dias: diasRestantes(h.fecha, hoy) }))
+    .sort((a, b) => orden[a.estado] - orden[b.estado] || (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+}
+
+// Resumen para controlar: de lo que ya venció, ¿cuánto se cumplió? Sin hitos vencidos no hay % (fuente o silencio).
+export function resumenHitos(lista = [], hoy = new Date()) {
+  return Object.keys(HORIZONTES).map(horizonte => {
+    const hs = hitosDeHorizonte(lista, horizonte, hoy);
+    const vencidos = hs.filter(h => h.estado === 'atrasado' || (h.estado === 'hecho' && h.dias !== null && h.dias < 0));
+    const hechosVencidos = vencidos.filter(h => h.estado === 'hecho').length;
+    return {
+      horizonte, nombre: HORIZONTES[horizonte], total: hs.length, hechos: hs.filter(h => h.estado === 'hecho').length,
+      atrasados: hs.filter(h => h.estado === 'atrasado').length,
+      cumplimiento: vencidos.length ? Math.round((hechosVencidos / vencidos.length) * 100) : null,
+    };
+  });
+}
 
 // ── Lectura ───────────────────────────────────────────────────────────────
 

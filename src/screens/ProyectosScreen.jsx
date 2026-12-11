@@ -8,8 +8,9 @@ import { Screen } from '../components/Screen.jsx';
 import { useApp, ventasDelMes, sumarTotal, gastosDelMes, sumarGastos, ventasPorCanal } from '../store.jsx';
 import {
   SOCIOS, RESPONSABLES, ESTADOS, listarProyectos, resumenProyecto, resumenSocios,
-  crearProyecto, editarRegistro, ROLES, agregarPlanTraspaso, confirmarPlan, PROYECTO_TRASPASO, crearTarea, marcarTarea, registrarAporte, eliminarProyecto, eliminarRegistro,
+  crearProyecto, editarRegistro, ROLES, confirmarPlan, HORIZONTES, crearHito, marcarHito, hitosDeHorizonte, resumenHitos, estadoHito, crearTarea, marcarTarea, registrarAporte, eliminarProyecto, eliminarRegistro,
 } from '../domain/proyectos.js';
+import { agregarPlanSugerido, faltaPlan } from '../domain/planInicial.js';
 
 const CLAVE_YO = 'macaco:yo'; // quién usa ESTE dispositivo (no se sincroniza)
 const COLOR_SOCIO = { Felipe: MACACO.cyan, 'Papá': MACACO.lavanda, Ambos: MACACO.primary };
@@ -38,7 +39,7 @@ const leerYo = () => { try { return localStorage.getItem(CLAVE_YO); } catch { re
 export default function ProyectosScreen({ go, tabInicial }) {
   const app = useApp();
   const { proyectos = [], cambiarProyectos } = app;
-  const [tab, setTab] = useState(['socios', 'procesos'].includes(tabInicial) ? tabInicial : 'proyectos');
+  const [tab, setTab] = useState(['hitos', 'socios', 'procesos'].includes(tabInicial) ? tabInicial : 'proyectos');
   const [abierto, setAbierto] = useState(null);
   const [yo, setYoRaw] = useState(leerYo);
   const [error, setError] = useState(null);
@@ -81,11 +82,12 @@ export default function ProyectosScreen({ go, tabInicial }) {
       ) : (
         <>
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-            {[['proyectos', 'Proyectos'], ['socios', 'Socios'], ['procesos', 'Procesos']].map(([id, t]) => (
+            {[['proyectos', 'Proyectos'], ['hitos', 'Hitos'], ['socios', 'Socios'], ['procesos', 'Procesos']].map(([id, t]) => (
               <button key={id} onClick={() => setTab(id)} style={boton(tab === id)}>{t}</button>
             ))}
           </div>
           {tab === 'proyectos' && <ListaProyectos lista={proyectos} abrir={setAbierto} hacer={hacer} c={c} />}
+          {tab === 'hitos' && <Hitos lista={proyectos} hacer={hacer} c={c} />}
           {tab === 'socios' && <Socios lista={proyectos} />}
           {tab === 'procesos' && <Procesos app={app} go={go} />}
         </>
@@ -113,11 +115,11 @@ function ListaProyectos({ lista, abrir, hacer, c }) {
 
       {items.map(r => <TarjetaProyecto key={r.proyecto.id} r={r} onClick={() => abrir(r.proyecto.id)} />)}
 
-      {!lista.some(r => r.id === PROYECTO_TRASPASO.id) && (
+      {faltaPlan(lista) && (
         <Card style={{ marginBottom: 10 }} accent={`${MACACO.cyan}55`}>
-          <div style={{ fontSize: 14.5, fontWeight: 700 }}>Plan sugerido: capacitación y traspaso de finanzas</div>
-          <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.45, margin: '6px 0 10px' }}>8 pasos con fechas propuestas para que Papá lleve las finanzas con IA. Los dos pueden editarlo.</div>
-          <button style={principal} onClick={() => hacer(l => agregarPlanTraspaso(l))}>AGREGAR PLAN</button>
+          <div style={{ fontSize: 14.5, fontWeight: 700 }}>Plan sugerido de proyectos e hitos</div>
+          <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.45, margin: '6px 0 10px' }}>Tienda física, marketing machine, contenido, estrategia, envíos, finanzas y traspaso, cada uno con tareas y hitos por mes, trimestre, semestre y año. Fechas propuestas; los dos pueden editarlas. No borra nada de lo que ya tienen.</div>
+          <button style={principal} onClick={() => hacer(l => agregarPlanSugerido(l))}>AGREGAR PLAN</button>
         </Card>
       )}
 
@@ -151,9 +153,9 @@ function TarjetaProyecto({ r, onClick }) {
         <span>{textoDias(r.dias)}{p.fechaLimite ? ` · ${fechaCorta(p.fechaLimite)}` : ''}</span>
       </div>
       <Barra titulo="Avance" texto={`${r.hechas}/${r.total} tareas · ${r.avance}%`} valor={r.avance} color={s.c === MACACO.textMuted ? MACACO.primary : s.c} />
-      <Barra titulo="Capital"
+      {(r.capital !== null || r.aportado > 0) && <Barra titulo="Capital"
         texto={r.capital === null ? `${clp(r.aportado)} aportado · monto por definir` : `${clp(r.aportado)} de ${clp(r.capital)}`}
-        valor={r.pctCapital ?? 0} color={MACACO.success} />
+        valor={r.pctCapital ?? 0} color={MACACO.success} />}
     </Card>
   );
 }
@@ -208,7 +210,9 @@ function DetalleProyecto({ lista, p, yo, hacer, c, cerrar }) {
   const [tarea, setTarea] = useState({ titulo: '', responsable: yo || 'Ambos', fechaLimite: '' });
   const [aporte, setAporte] = useState({ monto: '', nota: '' });
   const [borrar, setBorrar] = useState(false);
+  const [hito, setHito] = useState({ titulo: '', horizonte: 'mensual', fecha: '' });
   const s = SEM[r.semaforo];
+  const hitosP = lista.filter(x => x.tipo === 'hito' && x.proyectoId === p.id).sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   const pendientes = r.tareas.filter(t => !t.hecha).sort((a, b) => (a.fechaLimite || '9') < (b.fechaLimite || '9') ? -1 : 1);
   const hechas = r.tareas.filter(t => t.hecha);
 
@@ -270,6 +274,22 @@ function DetalleProyecto({ lista, p, yo, hacer, c, cerrar }) {
         </div>
       </Card>
 
+      <SectionTitle right={`${hitosP.filter(h => h.hecho).length} de ${hitosP.length}`}>Hitos</SectionTitle>
+      <Card style={{ marginBottom: 12 }} padding={12}>
+        {hitosP.length === 0 && <div style={{ fontSize: 13, color: MACACO.textMuted, paddingBottom: 8 }}>Aún no hay hitos. Define qué debe estar logrado al fin del mes, trimestre, semestre y año.</div>}
+        {Object.keys(HORIZONTES).map(hor => hitosP.filter(h => h.horizonte === hor).map(h => (
+          <FilaHito key={h.id} h={h} marcar={(v) => hacer(l => marcarHito(l, h.id, v, c()))} borrar={() => hacer(l => eliminarRegistro(l, h.id))} />
+        )))}
+        <div style={{ borderTop: `1px solid ${MACACO.border}`, marginTop: 8, paddingTop: 10 }}>
+          <input style={entrada} placeholder="Nuevo hito (ej: 4 semanas seguidas con 5 videos)" value={hito.titulo} onChange={(e) => setHito({ ...hito, titulo: e.target.value })} />
+          <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            {Object.entries(HORIZONTES).map(([k, t]) => <button key={k} type="button" onClick={() => setHito({ ...hito, horizonte: k })} style={boton(hito.horizonte === k)}>{t}</button>)}
+            <input type="date" style={{ ...entrada, width: 150 }} value={hito.fecha} onChange={(e) => setHito({ ...hito, fecha: e.target.value })} />
+          </div>
+          <button style={{ ...principal, marginTop: 8 }} onClick={() => hacer(l => crearHito(l, p.id, { ...hito, responsable: p.responsable }, c())) && setHito({ ...hito, titulo: '', fecha: '' })}>+ AGREGAR HITO</button>
+        </div>
+      </Card>
+
       <SectionTitle>Aportes y avances</SectionTitle>
       <Card style={{ marginBottom: 12 }} padding={12}>
         {!yo && <div style={{ fontSize: 12.5, color: MACACO.orange, marginBottom: 8 }}>Elige arriba quién eres para registrar un aporte.</div>}
@@ -322,6 +342,74 @@ function FilaTarea({ t, marcar, borrar }) {
       </div>
       <button onClick={borrar} style={{ background: 'none', border: 'none', color: MACACO.textMuted, cursor: 'pointer', padding: 2 }}><Icon.trash size={14} /></button>
     </div>
+  );
+}
+
+
+const COLOR_ESTADO = { hecho: MACACO.success, atrasado: MACACO.danger, proximo: MACACO.orange, futuro: MACACO.textMuted };
+
+function FilaHito({ h, marcar, borrar }) {
+  const est = estadoHito(h);
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '7px 2px' }}>
+      <button onClick={() => marcar(!h.hecho)} aria-label={h.hecho ? 'Desmarcar' : 'Marcar cumplido'} style={{
+        width: 22, height: 22, borderRadius: 7, flexShrink: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: h.hecho ? MACACO.success : 'transparent', border: `1.5px solid ${COLOR_ESTADO[est]}`, color: '#0A0A0F', padding: 0,
+      }}>{h.hecho && <Icon.check size={13} />}</button>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 13.5, textDecoration: h.hecho ? 'line-through' : 'none', color: h.hecho ? MACACO.textMuted : MACACO.text }}>{h.titulo}</div>
+        <div style={{ fontSize: 11, color: COLOR_ESTADO[est], marginTop: 2 }}>
+          {HORIZONTES[h.horizonte]} · {fechaCorta(h.fecha)}{est === 'atrasado' && ' · atrasado'}{h.propuesta && <span style={{ color: MACACO.orange }}> · propuesta</span>}
+        </div>
+      </div>
+      <button onClick={borrar} style={{ background: 'none', border: 'none', color: MACACO.textMuted, cursor: 'pointer', padding: 2 }}><Icon.trash size={14} /></button>
+    </div>
+  );
+}
+
+// El controller: ¿se están cumpliendo los hitos? Lo atrasado va primero, con espacio para anotar qué se cambia.
+function Hitos({ lista, hacer, c }) {
+  const [hor, setHor] = useState('mensual');
+  const resumen = useMemo(() => resumenHitos(lista), [lista]);
+  const hitos = useMemo(() => hitosDeHorizonte(lista, hor), [lista, hor]);
+  const r = resumen.find(x => x.horizonte === hor);
+  const [nota, setNota] = useState({});
+  const col = r.cumplimiento === null ? MACACO.textMuted : r.cumplimiento >= 80 ? MACACO.success : r.cumplimiento >= 50 ? MACACO.orange : MACACO.danger;
+  return (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 6, marginBottom: 12 }}>
+        {resumen.map(x => (
+          <button key={x.horizonte} onClick={() => setHor(x.horizonte)} style={{
+            ...boton(hor === x.horizonte), padding: '8px 4px', textAlign: 'center', display: 'block',
+          }}>
+            <div>{x.nombre}</div>
+            <div style={{ fontSize: 10.5, marginTop: 2, color: x.atrasados ? MACACO.danger : MACACO.textMuted }}>{x.hechos} de {x.total}</div>
+          </button>
+        ))}
+      </div>
+      <Card style={{ marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ ...etiqueta, marginBottom: 0 }}>Cumplimiento del {HORIZONTES[hor].toLowerCase()}</div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: col }}>{r.cumplimiento === null ? '—' : `${r.cumplimiento}%`}</div>
+        </div>
+        <div style={{ fontSize: 12.5, color: MACACO.textDim, marginTop: 6, lineHeight: 1.45 }}>
+          {r.cumplimiento === null ? 'Aún no vence ningún hito de este horizonte.' : `De los hitos que ya vencieron, esto se cumplió. ${r.atrasados ? `${r.atrasados} atrasado${r.atrasados === 1 ? '' : 's'}: anota qué se cambia.` : 'Nada atrasado.'}`}
+        </div>
+      </Card>
+      {hitos.length === 0 && <div style={{ fontSize: 13, color: MACACO.textMuted }}>No hay hitos de este horizonte.</div>}
+      {hitos.map(h => (
+        <Card key={h.id} padding={12} style={{ marginBottom: 8 }} accent={h.estado === 'atrasado' ? `${MACACO.danger}66` : undefined}>
+          <FilaHito h={h} marcar={(v) => hacer(l => marcarHito(l, h.id, v, c()))} borrar={() => hacer(l => eliminarRegistro(l, h.id))} />
+          <div style={{ fontSize: 11.5, color: MACACO.textMuted, paddingLeft: 32 }}>{h.proyecto} · {h.responsable === 'Ambos' ? 'los dos' : h.responsable}</div>
+          {(h.estado === 'atrasado' || h.nota) && (
+            <input style={{ ...entrada, marginTop: 8, fontSize: 13 }} placeholder="¿Qué cambiamos para cumplirlo?"
+              value={nota[h.id] ?? h.nota ?? ''}
+              onChange={(e) => setNota({ ...nota, [h.id]: e.target.value })}
+              onBlur={() => { if (nota[h.id] !== undefined && nota[h.id] !== h.nota) hacer(l => editarRegistro(l, h.id, { nota: nota[h.id] })); }} />
+          )}
+        </Card>
+      ))}
+    </>
   );
 }
 

@@ -190,7 +190,10 @@ function DetalleAvance({ a, go }) {
       ))}
       <div style={{ ...etiqueta, color: MACACO.cyan, margin: '14px 0 2px' }}>Lo que falta por hacer</div>
       {a.porSocio.map(x => <Fila key={x.socio} t={x.socio} v={`${x.pendientes} pendiente${x.pendientes === 1 ? '' : 's'}${x.atrasadas ? ` · ${x.atrasadas} atrasada${x.atrasadas === 1 ? '' : 's'}` : ''}`} c={x.atrasadas ? MACACO.danger : MACACO.text} />)}
-      <button onClick={() => go('proyectos')} style={{ ...linkSuave, marginTop: 10 }}>Abrir proyectos</button>
+      <div style={{ ...etiqueta, color: MACACO.cyan, margin: '14px 0 2px' }}>Hitos cumplidos</div>
+      {a.hitos.filter(h => h.total).map(h => <Fila key={h.horizonte} t={h.nombre} v={`${h.hechos} de ${h.total}${h.atrasados ? ` · ${h.atrasados} atrasado${h.atrasados === 1 ? '' : 's'}` : ''}`} c={h.atrasados ? MACACO.danger : MACACO.text} />)}
+      <button onClick={() => go('proyectos', 'hitos')} style={{ ...linkSuave, marginTop: 10 }}>Ver hitos</button>
+      {' '}<button onClick={() => go('proyectos')} style={{ ...linkSuave, marginTop: 10, marginLeft: 14 }}>Abrir proyectos</button>
     </>
   );
 }
@@ -256,10 +259,12 @@ function Marketing({ estrategia, config, ventas, t, guardar }) {
       <div style={{ ...etiqueta, color: MACACO.primary, margin: '16px 0 2px' }}>Indicadores (KPI)</div>
       <Fila t="Ventas del mes vs meta" v={`${t.ventas.pct}%`} c={MACACO.primary} />
       <Fila t="Ticket promedio vs objetivo" v={`${t.ticket.actual ? clp(t.ticket.actual) : '—'} / ${clp(t.ticket.objetivo)}`} c={t.ticket.actual && t.ticket.actual >= t.ticket.objetivo ? MACACO.success : MACACO.orange} />
-      <Fila t={<>ROAS objetivo{propuesta.roas && <Propuesta />}</>} v={`${String(mk.roas).replace('.', ',')}× (equilibrio ${String(m.roasEquilibrio).replace('.', ',')}×)`} />
+      <Fila t={<>ROAS objetivo{propuesta.roas && <Propuesta />}</>} v={`${String(mk.roas).replace('.', ',')}×${m.roasEquilibrio ? ` (equilibrio ${String(m.roasEquilibrio).replace('.', ',')}×)` : ''}`} />
       <Fila t="Clientes nuevos, conversión, recurrentes" v="Se llenan con Shopify" c={MACACO.textMuted} />
       <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.5, marginTop: 10 }}>
-        Con tu margen de {pct(m.margen)}, cada $1 en publicidad debe devolver al menos ${String(m.roasEquilibrio).replace('.', ',')} en ventas solo para no perder plata; por eso el objetivo es {String(mk.roas).replace('.', ',')}×.
+        {m.roasEquilibrio
+          ? <>Con tu margen real de {pct(m.margen)}, cada $1 en publicidad debe devolver al menos ${String(m.roasEquilibrio).replace('.', ',')} en ventas solo para no perder plata; por eso el objetivo es {String(mk.roas).replace('.', ',')}×.</>
+          : <>El punto de equilibrio de la publicidad se calcula solo cuando haya ventas con margen registrado.</>}
       </div>
       <Editar estrategia={estrategia} guardar={guardar} titulo="Editar plan de marketing" campos={[
         ['mk:creativos', 'Creativos nuevos por semana', mk.creativosSemana],

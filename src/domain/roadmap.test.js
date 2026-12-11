@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mesesParaLlegar, hojaDeRuta, leerPlan, planMarketing, margenReal, MARGEN_DEFECTO } from './roadmap.js';
+import { mesesParaLlegar, hojaDeRuta, leerPlan, planMarketing, margenReal } from './roadmap.js';
 import { PLAN_BASE } from './tablero.js';
 
 test('con +10% mensual desde $3M, los $10M llegan en el mes 13 (enero 2028)', () => {
@@ -38,7 +38,8 @@ test('plan de marketing: inversión sobre la meta y ROAS de equilibrio', () => {
   assert.equal(p.roasEquilibrio, 3.3);
 });
 
-test('margen real con ventas; sin ventas usa el de referencia', () => {
-  assert.equal(margenReal([]), MARGEN_DEFECTO);
+test('margen real con ventas; sin ventas no hay cifra', () => {
+  assert.equal(margenReal([]), null);
+  assert.equal(planMarketing(leerPlan({}).marketing, 3_000_000, null).roasEquilibrio, null);
   assert.equal(margenReal([{ total: 100, margen: 40 }]), 0.4);
 });

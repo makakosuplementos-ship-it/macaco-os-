@@ -10,7 +10,6 @@ import { metaDelMes, claveMes, PLAN_BASE } from './tablero.js';
 
 export const OBJETIVOS = { total: 10_000_000, tiendaMin: 4_000_000, tiendaMax: 5_000_000 };
 export const MARKETING_BASE = { creativosSemana: 4, inversionPct: 10, roas: 3.5, inicio: '2026-12-15' };
-export const MARGEN_DEFECTO = 0.305; // margen bruto real de Makako (junio 2026) si aún no hay ventas
 
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' && v !== undefined ? Number(v) : d);
 
@@ -62,19 +61,19 @@ export function hojaDeRuta(objetivoTotal, plan = PLAN_BASE) {
 }
 
 // Plan de marketing para un mes con meta `metaMes` y margen bruto `margen` (0–1).
-export function planMarketing(mk, metaMes, margen = MARGEN_DEFECTO) {
-  const m = margen > 0 ? margen : MARGEN_DEFECTO;
+export function planMarketing(mk, metaMes, margen = null) {
+  const m = margen > 0 ? margen : null; // sin ventas con margen no hay cifra (fuente o silencio)
   return {
     creativosMes: Math.round(mk.creativosSemana * 52 / 12),
     inversionMes: Math.round((metaMes * mk.inversionPct) / 100 / 1000) * 1000,
-    roasEquilibrio: Math.round((1 / m) * 10) / 10, // bajo esto la publicidad pierde plata
+    roasEquilibrio: m ? Math.round((1 / m) * 10) / 10 : null, // bajo esto la publicidad pierde plata
     margen: m,
   };
 }
 
-// Margen bruto real: margen / ventas de la lista; sin ventas, el de referencia.
+// Margen bruto real: margen / ventas de la lista; sin ventas, null.
 export function margenReal(ventas = []) {
   const total = ventas.reduce((s, v) => s + (v.total || 0), 0);
   const margen = ventas.reduce((s, v) => s + (v.margen || 0), 0);
-  return total > 0 && margen > 0 ? margen / total : MARGEN_DEFECTO;
+  return total > 0 && margen > 0 ? margen / total : null;
 }

@@ -81,6 +81,10 @@ Tests: `npm test` (node --test, todos los `src/**/*.test.js`).
   Caja 2 = proyectos en avance (tareas hechas de total + pendientes por socio). Botones Roadmap a 1 año
   y Plan de marketing (`domain/roadmap.js`): objetivos $10M/mes totales y $4–5M/mes la tienda; marketing
   (creativos/semana, % inversión, ROAS) son PROPUESTAS editables en `macaco:estrategia` (`rm:*`, `mk:*`).
+- **Hitos / controller**: registros `tipo: hito` (horizonte mensual|trimestral|semestral|anual, fecha,
+  hecho, nota). Pestaña Hitos en Proyectos: cumplimiento por horizonte (de lo vencido, qué % se cumplió;
+  sin vencidos no hay %) y nota "¿qué cambiamos?" en los atrasados. Plan sugerido completo en
+  `domain/planInicial.js` (8 proyectos, tareas e hitos, todo `propuesta`; sin montos ni nombres: repo público).
 - **Roles**: Felipe = marketing y ventas; Papá = contabilidad, finanzas y control de gestión (`ROLES`).
   Plan sugerido `Capacitación y traspaso de finanzas` (`agregarPlanTraspaso`, tareas con `propuesta: true`
   hasta `confirmarPlan`).
