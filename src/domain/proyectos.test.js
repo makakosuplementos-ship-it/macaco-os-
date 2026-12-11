@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   crearProyecto, crearTarea, marcarTarea, registrarAporte, eliminarProyecto, editarRegistro,
   resumenProyecto, listarProyectos, resumenSocios, diasRestantes, proyectoUrgente,
+  agregarPlanTraspaso, confirmarPlan, PROYECTO_TRASPASO, TAREAS_TRASPASO, ROLES,
 } from './proyectos.js';
 import { fusionarValor } from '../store/fusion.js';
 
@@ -92,4 +93,15 @@ test('dos socios a la vez: marcar tarea y aportar no se pisan', () => {
   const fusion = fusionarValor('macaco:proyectos', baseL, felipe, papa);
   assert.equal(fusion.find(r => r.id === tarea.id).hecha, true);
   assert.equal(fusion.filter(r => r.tipo === 'aporte').length, 1);
+});
+
+test('plan de traspaso: se agrega una vez, queda como propuesta y se confirma', () => {
+  const una = agregarPlanTraspaso([]);
+  assert.equal(una.length, 1 + TAREAS_TRASPASO.length);
+  assert.equal(agregarPlanTraspaso(una), una, 'no se duplica');
+  assert.ok(una.every(r => r.propuesta));
+  assert.ok(TAREAS_TRASPASO.every(t => t.proyectoId === PROYECTO_TRASPASO.id && /^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite)));
+  const ok = confirmarPlan(una, PROYECTO_TRASPASO.id);
+  assert.ok(ok.every(r => !r.propuesta));
+  assert.equal(ROLES['Papá'].startsWith('Contabilidad'), true);
 });

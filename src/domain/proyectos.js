@@ -187,3 +187,45 @@ export const PROYECTO_SHOPIFY = {
   responsable: AMBOS, fechaLimite: '2026-12-15', capital: null,
   estado: 'activo', creadoEn: '2026-12-11T13:30:00.000Z', creadoPor: 'Felipe',
 };
+
+// ── Roles de los socios ──────────────────────────────────────────────────
+export const ROLES = {
+  Felipe: 'Marketing y ventas',
+  'Papá': 'Contabilidad, finanzas y control de gestión',
+};
+
+// ── Plan sugerido: capacitación y traspaso de las finanzas al papá ───────
+// Todo viene marcado `propuesta: true` (fechas y tareas son sugerencias):
+// `confirmarPlan` quita la marca cuando los dos lo aprueban. Ids fijos para que
+// si dos celulares lo agregan a la vez, la fusión lo deje una sola vez.
+const T = (n, titulo, responsable, fechaLimite) => ({
+  tipo: 'tarea', id: `tras-${n}`, proyectoId: 'proy-traspaso-finanzas', titulo, responsable, fechaLimite,
+  hecha: false, hechaEn: null, hechaPor: null, creadoEn: '2026-12-11T14:00:00.000Z', creadoPor: 'Felipe', propuesta: true,
+});
+export const PROYECTO_TRASPASO = {
+  tipo: 'proyecto', id: 'proy-traspaso-finanzas', nombre: 'Capacitación y traspaso de finanzas',
+  objetivo: 'Papá lleva solo la contabilidad, las finanzas y el control de gestión, con ayuda de IA y agentes, desde su celular y su cuenta. Felipe se enfoca en marketing y ventas.',
+  responsable: 'Ambos', fechaLimite: '2027-02-28', capital: null, estado: 'activo',
+  creadoEn: '2026-12-11T14:00:00.000Z', creadoPor: 'Felipe', propuesta: true,
+};
+export const TAREAS_TRASPASO = [
+  T(1, 'Papá crea su cuenta de Claude en su celular', 'Papá', '2026-12-18'),
+  T(2, 'Instalar Macaco OS en el celular de Papá y elegir "Soy Papá"', 'Felipe', '2026-12-18'),
+  T(3, 'Sesión 1 (1 hora): qué es un agente y cómo pedirle cosas a Claude', 'Felipe', '2026-12-22'),
+  T(4, 'Papá recibe el proceso 1: registrar cada gasto y compra en la app', 'Papá', '2027-01-08'),
+  T(5, 'Papá recibe el proceso 2: cuadrar la caja cada semana con ayuda de Claude', 'Papá', '2027-01-15'),
+  T(6, 'Papá recibe el proceso 3: deudas y pagos a proveedores', 'Papá', '2027-01-31'),
+  T(7, 'Primer cierre de mes (enero) hecho por Papá, Felipe solo revisa', 'Papá', '2027-02-07'),
+  T(8, 'Automatizar: aviso semanal de caja y resumen del mes con agentes', 'Felipe', '2027-02-28'),
+];
+
+// Agrega el plan sugerido si no está (nunca pisa ni duplica).
+export function agregarPlanTraspaso(lista) {
+  if (lista.some(r => r.id === PROYECTO_TRASPASO.id)) return lista;
+  return [PROYECTO_TRASPASO, ...TAREAS_TRASPASO, ...lista];
+}
+
+// Los dos aprueban el plan: quita la marca "propuesta" del proyecto y sus tareas.
+export function confirmarPlan(lista, proyectoId) {
+  return lista.map(r => ((r.id === proyectoId || r.proyectoId === proyectoId) && r.propuesta ? { ...r, propuesta: false } : r));
+}

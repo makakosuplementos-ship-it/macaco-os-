@@ -7,6 +7,9 @@ import { useApp } from '../store.jsx';
 import { Icon } from '../components/ui.jsx';
 import { tablero } from '../domain/tablero.js';
 import { Identidad, leerIdentidad } from '../components/Identidad.jsx';
+import { leerPlan, hojaDeRuta, planMarketing, margenReal } from '../domain/roadmap.js';
+import { planDe } from '../domain/tablero.js';
+import { ventasDelMes, ventasPorCanal, sumarTotal } from '../store/selectors.js';
 
 const etiqueta = { fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase' };
 const num = { fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.03em' };
@@ -24,9 +27,10 @@ export default function PortadaScreen({ go }) {
   const cajas = [
     { id: 'ventas', titulo: `Ventas de ${mesNombre}`, color: MACACO.primary, pct: t.ventas.pct,
       cifra: clpCompact(t.ventas.vendido), sub: `de ${clpCompact(t.ventas.meta)}` },
-    { id: 'ticket', titulo: 'Ticket promedio', color: MACACO.cyan,
-      pct: t.ticket.actual ? Math.round((t.ticket.actual / t.ticket.objetivo) * 100) : 0,
-      cifra: t.ticket.actual ? clpCompact(t.ticket.actual) : '—', sub: `objetivo ${clpCompact(t.ticket.objetivo)}` },
+    { id: 'avance', titulo: 'Proyectos en avance', color: MACACO.cyan,
+      pct: t.avance.total ? Math.round((t.avance.hechas / t.avance.total) * 100) : 0,
+      cifra: t.avance.total ? `${t.avance.hechas} de ${t.avance.total}` : `${t.avance.proyectos}`,
+      sub: `${t.avance.proyectos} proyecto${t.avance.proyectos === 1 ? '' : 's'} en marcha` },
     { id: 'caja', titulo: 'Caja', color: t.caja.bajo ? MACACO.danger : MACACO.verde,
       pct: t.caja.colchon ? Math.round((t.caja.saldo / t.caja.colchon) * 100) : 100,
       cifra: clpCompact(t.caja.saldo), sub: t.caja.bajo ? 'bajo el colchón' : `colchón ${clpCompact(t.caja.colchon)}` },
@@ -73,12 +77,24 @@ export default function PortadaScreen({ go }) {
         ))}
       </div>
 
+      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        {[['roadmap', 'Roadmap a 1 año'], ['marketing', 'Plan de marketing']].map(([id, txt]) => (
+          <button key={id} onClick={() => setAbierta(abierta === id ? null : id)} style={{
+            flex: 1, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, fontWeight: 600, padding: '11px 8px', borderRadius: 14,
+            background: abierta === id ? `${MACACO.primary}14` : 'transparent', color: abierta === id ? MACACO.primary : MACACO.textDim,
+            border: `1px solid ${abierta === id ? MACACO.primary : MACACO.border}`,
+          }}>{txt} ›</button>
+        ))}
+      </div>
+
       {abierta && (
-        <div key={abierta} style={{ marginTop: 10, background: MACACO.card, border: `1px solid ${cajas.find(c => c.id === abierta).color}55`, borderRadius: 20, padding: 18, animation: 'screenIn 260ms cubic-bezier(.2,.7,.2,1)' }}>
+        <div key={abierta} style={{ marginTop: 10, background: MACACO.card, border: `1px solid ${(cajas.find(c => c.id === abierta)?.color || MACACO.primary)}55`, borderRadius: 20, padding: 18, animation: 'screenIn 260ms cubic-bezier(.2,.7,.2,1)' }}>
           {abierta === 'ventas' && <DetalleVentas v={t.ventas} />}
-          {abierta === 'ticket' && <DetalleTicket k={t.ticket} />}
+          {abierta === 'avance' && <DetalleAvance a={t.avance} go={go} />}
           {abierta === 'caja' && <DetalleCaja c={t.caja} go={go} />}
           {abierta === 'tienda' && <DetalleTienda p={p} socios={t.socios} go={go} />}
+          {abierta === 'roadmap' && <Roadmap estrategia={estrategia || {}} config={config} ventas={ventas} guardar={guardarEstrategia} />}
+          {abierta === 'marketing' && <Marketing estrategia={estrategia || {}} config={config} ventas={ventas} t={t} guardar={guardarEstrategia} />}
         </div>
       )}
 
@@ -128,7 +144,7 @@ function Caja({ c, activa, onClick }) {
 function Fila({ t, v, c = MACACO.text }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: `1px solid ${MACACO.borderSoft}`, fontSize: 13.5 }}>
-      <span style={{ color: MACACO.textDim }}>{t}</span><span style={{ ...num, fontWeight: 600, color: c, whiteSpace: 'nowrap' }}>{v}</span>
+      <span style={{ color: MACACO.textDim }}>{t}</span><span style={{ ...num, fontWeight: 600, color: c, textAlign: 'right', maxWidth: '62%' }}>{v}</span>
     </div>
   );
 }
@@ -156,18 +172,125 @@ function DetalleVentas({ v }) {
   );
 }
 
-function DetalleTicket({ k }) {
+function DetalleAvance({ a, go }) {
   return (
     <>
-      <div style={{ ...etiqueta, color: MACACO.cyan, marginBottom: 6 }}>Cuántas ventas hacen la meta</div>
-      <div style={{ fontSize: 13.5, color: MACACO.textDim, lineHeight: 1.5, marginBottom: 8 }}>
-        Con un ticket de {clp(k.objetivo)}, la meta del mes son <b style={{ color: MACACO.text }}>{k.necesarias} ventas</b>.
-      </div>
-      <Fila t="Ventas hechas este mes" v={k.ventas} />
-      <Fila t="Faltan" v={k.faltan} c={k.faltan ? MACACO.text : MACACO.success} />
-      <Fila t="Ventas por día para llegar" v={k.porDia} c={MACACO.cyan} />
-      <Fila t="Ticket promedio real" v={k.actual ? clp(k.actual) : 'Sin ventas aún'} c={k.actual && k.actual >= k.objetivo ? MACACO.success : MACACO.orange} />
+      <div style={{ ...etiqueta, color: MACACO.cyan, marginBottom: 8 }}>Tareas hechas por proyecto</div>
+      {a.lista.length === 0 && <div style={{ fontSize: 13.5, color: MACACO.textDim }}>No hay proyectos en marcha.</div>}
+      {a.lista.map(x => (
+        <div key={x.id} style={{ padding: '8px 0', borderTop: `1px solid ${MACACO.borderSoft}` }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13.5 }}>
+            <span>{x.nombre}</span>
+            <span style={{ ...num, fontWeight: 700, color: MACACO.cyan, whiteSpace: 'nowrap' }}>{x.hechas} de {x.total}</span>
+          </div>
+          <div style={{ height: 4, background: 'rgba(255,255,255,0.07)', borderRadius: 999, marginTop: 6, overflow: 'hidden' }}>
+            <div style={{ width: `${x.total ? (x.hechas / x.total) * 100 : 0}%`, height: '100%', background: MACACO.cyan }} />
+          </div>
+        </div>
+      ))}
+      <div style={{ ...etiqueta, color: MACACO.cyan, margin: '14px 0 2px' }}>Lo que falta por hacer</div>
+      {a.porSocio.map(x => <Fila key={x.socio} t={x.socio} v={`${x.pendientes} pendiente${x.pendientes === 1 ? '' : 's'}${x.atrasadas ? ` · ${x.atrasadas} atrasada${x.atrasadas === 1 ? '' : 's'}` : ''}`} c={x.atrasadas ? MACACO.danger : MACACO.text} />)}
+      <button onClick={() => go('proyectos')} style={{ ...linkSuave, marginTop: 10 }}>Abrir proyectos</button>
     </>
+  );
+}
+
+const fmtM = (n) => `$${(n / 1_000_000).toFixed(2).replace('.', ',').replace(/,?0+$/, '')}M`;
+const entradaNum = { background: MACACO.bg, border: `1px solid ${MACACO.border}`, color: MACACO.text, borderRadius: 8, padding: '9px 10px', fontSize: 16, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' };
+const Propuesta = () => <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: MACACO.orange, border: `1px solid ${MACACO.orange}66`, borderRadius: 999, padding: '1px 7px', marginLeft: 8 }}>Propuesta</span>;
+
+function Roadmap({ estrategia, config, ventas, guardar }) {
+  const plan = planDe(config);
+  const { objetivos } = leerPlan(estrategia);
+  const r = hojaDeRuta(objetivos.total, plan);
+  const hoy = new Date();
+  const real = (mes) => { const [a, m] = mes.split('-').map(Number); return sumarTotal(ventasDelMes(ventas, new Date(a, m - 1, 15))); };
+  const tienda = ventasPorCanal(ventasDelMes(ventas)).find(c => c.canal === 'Shopify')?.total || 0;
+  const max = Math.max(...r.meses.map(m => m.meta), 1);
+  const claveHoy = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+  return (
+    <>
+      <div style={{ ...etiqueta, color: MACACO.primary, marginBottom: 8 }}>Los dos objetivos</div>
+      <Fila t="Vender a todo Chile, por mes" v={`más de ${fmtM(objetivos.total)}`} c={MACACO.primary} />
+      <Fila t="La tienda online sola, por mes" v={`${fmtM(objetivos.tiendaMin)} a ${fmtM(objetivos.tiendaMax)}`} c={MACACO.primary} />
+      <Fila t="La tienda este mes" v={tienda ? clp(tienda) : 'Aún sin ventas Shopify'} c={tienda >= objetivos.tiendaMin ? MACACO.success : MACACO.textDim} />
+      <div style={{ ...etiqueta, color: MACACO.primary, margin: '16px 0 10px' }}>Camino: +{plan.pct}% cada mes</div>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 110 }}>
+        {r.meses.map(m => {
+          const re = m.mes <= claveHoy ? real(m.mes) : null;
+          const ultimo = m.i === r.n;
+          return (
+            <div key={m.mes} title={`${m.etiqueta}: ${clp(m.meta)}`} style={{ flex: 1, height: `${(m.meta / max) * 100}%`, position: 'relative', border: `1px solid ${ultimo ? MACACO.success : MACACO.primary}88`, borderBottom: 'none', borderRadius: '4px 4px 0 0', background: ultimo ? `${MACACO.success}22` : 'transparent' }}>
+              {re !== null && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${Math.min(100, (re / m.meta) * 100)}%`, background: MACACO.primary }} />}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11, color: MACACO.textMuted, margin: '6px 0 4px' }}>Cada barra es la meta de un mes · relleno = vendido</div>
+      {r.hitos.map(h => (
+        <Fila key={h.mes} t={`${h.etiqueta}${h.texto ? ' · ' + h.texto : ''}`} v={clp(h.meta)} c={h.i === r.n ? MACACO.success : MACACO.text} />
+      ))}
+      <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.5, marginTop: 10 }}>
+        A +{plan.pct}% por mes, los {fmtM(objetivos.total)} llegan en <b style={{ color: MACACO.text }}>{r.llega.etiqueta}</b> (mes {r.n + 1} desde la apertura). Para llegar antes hay que crecer más que {plan.pct}%.
+      </div>
+      <Editar estrategia={estrategia} guardar={guardar} titulo="Cambiar objetivos" campos={[
+        ['rm:total', 'Ventas totales por mes $', objetivos.total],
+        ['rm:tiendaMin', 'Tienda online, mínimo $', objetivos.tiendaMin],
+        ['rm:tiendaMax', 'Tienda online, máximo $', objetivos.tiendaMax],
+      ]} />
+    </>
+  );
+}
+
+function Marketing({ estrategia, config, ventas, t, guardar }) {
+  const { marketing: mk, propuesta } = leerPlan(estrategia);
+  const m = planMarketing(mk, t.ventas.meta, margenReal(ventas));
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  return (
+    <>
+      <div style={{ ...etiqueta, color: MACACO.primary, marginBottom: 4 }}>Cómo vamos a vender</div>
+      <div style={{ fontSize: 12, color: MACACO.textMuted, marginBottom: 6 }}>Los números marcados <span style={{ color: MACACO.orange }}>Propuesta</span> los puse yo para empezar: edítalos.</div>
+      <Fila t={<>Creativos nuevos por semana{propuesta.creativos && <Propuesta />}</>} v={`${mk.creativosSemana} (≈ ${m.creativosMes} al mes)`} />
+      <Fila t={<>Inversión en publicidad{propuesta.inversion && <Propuesta />}</>} v={`${mk.inversionPct}% de la meta = ${clp(m.inversionMes)}`} />
+      <Fila t="Empieza" v="15 dic, con la tienda abierta" />
+      <div style={{ ...etiqueta, color: MACACO.primary, margin: '16px 0 2px' }}>Indicadores (KPI)</div>
+      <Fila t="Ventas del mes vs meta" v={`${t.ventas.pct}%`} c={MACACO.primary} />
+      <Fila t="Ticket promedio vs objetivo" v={`${t.ticket.actual ? clp(t.ticket.actual) : '—'} / ${clp(t.ticket.objetivo)}`} c={t.ticket.actual && t.ticket.actual >= t.ticket.objetivo ? MACACO.success : MACACO.orange} />
+      <Fila t={<>ROAS objetivo{propuesta.roas && <Propuesta />}</>} v={`${String(mk.roas).replace('.', ',')}× (equilibrio ${String(m.roasEquilibrio).replace('.', ',')}×)`} />
+      <Fila t="Clientes nuevos, conversión, recurrentes" v="Se llenan con Shopify" c={MACACO.textMuted} />
+      <div style={{ fontSize: 12.5, color: MACACO.textDim, lineHeight: 1.5, marginTop: 10 }}>
+        Con tu margen de {pct(m.margen)}, cada $1 en publicidad debe devolver al menos ${String(m.roasEquilibrio).replace('.', ',')} en ventas solo para no perder plata; por eso el objetivo es {String(mk.roas).replace('.', ',')}×.
+      </div>
+      <Editar estrategia={estrategia} guardar={guardar} titulo="Editar plan de marketing" campos={[
+        ['mk:creativos', 'Creativos nuevos por semana', mk.creativosSemana],
+        ['mk:inversionPct', 'Inversión en publicidad (% de la meta)', mk.inversionPct],
+        ['mk:roas', 'ROAS objetivo (ventas por cada $1 de publicidad)', mk.roas],
+      ]} />
+    </>
+  );
+}
+
+// Formulario chico: cada campo se guarda como una entrada plana en `macaco:estrategia`.
+function Editar({ guardar, titulo, campos }) {
+  const [abierto, setAbierto] = useState(false);
+  const [v, setV] = useState({});
+  if (!abierto) return <button onClick={() => { setV(Object.fromEntries(campos.map(([k, , d]) => [k, String(d)]))); setAbierto(true); }} style={{ ...linkSuave, marginTop: 12 }}>{titulo}</button>;
+  return (
+    <div style={{ marginTop: 14, borderTop: `1px solid ${MACACO.border}`, paddingTop: 12 }}>
+      {campos.map(([k, txt]) => (
+        <div key={k} style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 11.5, color: MACACO.textMuted, marginBottom: 4 }}>{txt}</div>
+          <input inputMode="decimal" style={entradaNum} value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value.replace(',', '.').replace(/[^\d.]/g, '') })} />
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button onClick={() => {
+          const out = {}; campos.forEach(([k]) => { const n = Number(v[k]); if (v[k] !== '' && Number.isFinite(n) && n >= 0) out[k] = n; });
+          guardar(out); setAbierto(false);
+        }} style={{ background: MACACO.primary, color: '#0A0A0F', border: 'none', borderRadius: 10, padding: '10px 16px', fontSize: 12.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>GUARDAR</button>
+        <button onClick={() => setAbierto(false)} style={{ background: 'transparent', border: `1px solid ${MACACO.border}`, color: MACACO.textDim, borderRadius: 10, padding: '10px 14px', fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }}>Cancelar</button>
+      </div>
+    </div>
   );
 }
 
