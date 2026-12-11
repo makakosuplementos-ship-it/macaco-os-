@@ -75,6 +75,9 @@ Tests: `npm test` (node --test, todos los `src/**/*.test.js`).
   celulares no pise nada. El socio se declara por dispositivo (`localStorage macaco:yo`, no se
   sincroniza). Un aporte NO mueve la caja. Pestaña Procesos: ciclo Comprar→Stock→Vender→Caja→Pagar→Crecer
   con números reales.
+- **Portada 80/20** (`domain/tablero.js`): misión en una línea + meta del mes + 4 cajas que se abren
+  (ventas vs meta, ticket promedio vs $30.000, caja vs colchón, proyecto más urgente). Meta: $3.000.000
+  en dic-2026 y +10% mensual (`config.metaPlan` la cambia; si no existe, `PLAN_BASE`).
 
 ## Datos del negocio (viven en `macaco:config`, se editan en Sistema)
 - Meta mensual $2.100.000 · meta diaria $70.000 · colchón de caja $200.000 · alerta de stock 3 u
