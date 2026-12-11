@@ -195,11 +195,11 @@ async function cargarNegocio(){try{
 function login(){return new Promise(res=>{
   const app=document.getElementById('app');document.getElementById('nav').style.display='none';
   app.innerHTML=`<form class="box" id="fLog" style="max-width:420px;margin:40px auto"><h3 style="margin:0 0 6px">Entrar</h3><p class="lbl">Cada socio entra con su propia cuenta.</p>
-  <label class="f"><span>Correo</span><input type="email" name="e" autocomplete="username" required></label>
+  <label class="f"><span>Correo (o el usuario de Macaco OS)</span><input type="text" name="e" autocomplete="username" autocapitalize="none" required></label>
   <label class="f"><span>Contraseña</span><input type="password" name="p" autocomplete="current-password" required></label>
   <p class="lbl" id="lErr" style="color:var(--or)"></p><div class="acts"><button class="btn pri">Entrar</button></div></form>`;
   document.getElementById('fLog').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const fd=new FormData(e.target);document.getElementById('lErr').textContent='Entrando…';
-    try{guardaSes(await auth('token?grant_type=password',{email:fd.get('e').trim(),password:fd.get('p')}));document.getElementById('nav').style.display='';res()}
+    try{guardaSes(await auth('token?grant_type=password',{email:(u=>u.toLowerCase()==='macaco'?'makakosuplementos@gmail.com':u)(fd.get('e').trim()),password:fd.get('p')}));document.getElementById('nav').style.display='';res()}
     catch(x){document.getElementById('lErr').textContent=/invalid/i.test(x.message)?'Correo o contraseña incorrectos.':x.message}},true)})}
 const A=window.API={
   nota:'',
