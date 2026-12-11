@@ -10,12 +10,13 @@ import { Icon } from '../components/ui.jsx';
 import { ResumenInicio } from '../components/ResumenInicio.jsx';
 import { resumenInicio } from '../domain/inicio.js';
 import { proyectoUrgente } from '../domain/proyectos.js';
+import { Identidad } from '../components/Identidad.jsx';
 
 const fino = { fontWeight: 300 };
 const etiqueta = { fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase' };
 
 export default function PortadaScreen({ go }) {
-  const { productos, ventas, gastos, deudas, caja, config, corteza, sync, pedidos, movimientos, estrategia, proyectos } = useApp();
+  const { productos, ventas, gastos, deudas, caja, config, corteza, sync, pedidos, movimientos, estrategia, proyectos, guardarEstrategia } = useApp();
   const urgente = useMemo(() => proyectoUrgente(proyectos || []), [proyectos]);
   const resumen = useMemo(() => resumenInicio({ ventas, config, pedidos }), [ventas, config, pedidos]);
 
@@ -40,6 +41,22 @@ export default function PortadaScreen({ go }) {
           <span style={{ textTransform: 'capitalize', display: 'block' }}>{fecha}</span>
           {sync.pendientes > 0 && <span style={{ color: MACACO.ambar, fontWeight: 400 }}>{sync.pendientes} por enviar</span>}
         </span>
+      </div>
+
+      {/* Lo que guía todo: misión, visión y principios */}
+      <Identidad estrategia={estrategia || {}} guardar={guardarEstrategia} />
+
+      {/* Módulos: tres entradas grandes, una por cosa que hacen los socios */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 30 }}>
+        {[['Proyectos', 'Metas, fechas y capital', null, MACACO.primary], ['Socios', 'Quién aporta qué', 'socios', MACACO.cyan], ['Procesos', 'El ciclo del negocio', 'procesos', MACACO.verde]].map(([t, d, sub, c]) => (
+          <button key={t} onClick={() => go('proyectos', sub)} style={{
+            textAlign: 'left', background: MACACO.card, border: `1px solid ${c}40`, borderRadius: 14, padding: '12px 11px',
+            cursor: 'pointer', fontFamily: 'inherit', color: MACACO.text,
+          }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: c }}>{t}</div>
+            <div style={{ fontSize: 11, color: MACACO.textDim, marginTop: 4, lineHeight: 1.3 }}>{d}</div>
+          </button>
+        ))}
       </div>
 
       {/* Ahora */}
@@ -92,7 +109,7 @@ export default function PortadaScreen({ go }) {
 
       {/* Enlaces discretos */}
       <div style={{ display: 'flex', gap: 22, marginTop: 22, flexWrap: 'wrap' }}>
-        {[['Procesos de la empresa', 'proyectos', 'procesos'], ['Tu equipo · 12 asesores', 'equipo'], ['Más datos del día', 'home'], ['Decisiones del cerebro', 'corteza'], ['Estrategia 2027–2031', 'estrategia']].map(([t, d, sub]) => (
+        {[['Tu equipo · 12 asesores', 'equipo'], ['Más datos del día', 'home'], ['Decisiones del cerebro', 'corteza'], ['Estrategia 2027–2031', 'estrategia']].map(([t, d, sub]) => (
           <button key={d + (sub || '')} onClick={() => go(d, sub)} style={{
             background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0,
             fontSize: 13, fontWeight: 400, color: MACACO.textDim, textDecoration: 'underline', textUnderlineOffset: 4,
