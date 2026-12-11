@@ -60,7 +60,9 @@ export function clienteDemo() {
   const canal = { on: () => canal, subscribe: () => canal };
   return {
     auth: {
-      getSession: async () => ({ data: { session: leer(CLAVE_SESION, null) } }),
+      // Vista previa compartida: entra directo, sin pantalla de login.
+      getSession: async () => ({ data: { session: leer(CLAVE_SESION, null)
+        || (globalThis.__MACACO_DEMO_SIN_LOGIN__ ? { access_token: 'demo', user: { id: 'demo' } } : null) } }),
       onAuthStateChange: (fn) => {
         oyentes.push(fn);
         return { data: { subscription: { unsubscribe: () => { oyentes = oyentes.filter(f => f !== fn); } } } };
