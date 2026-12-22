@@ -14,6 +14,19 @@
     "offerPrice": 60000
   },
   {
+    "id": "oferta-trio-fuerza",
+    "name": "Trío Fuerza",
+    "label": "OFERTA / PROTEÍNA + CREATINA + PREENTRENO",
+    "items": [
+      "grizzly-whey",
+      "creatina-inner",
+      "os:pre-hyde"
+    ],
+    "purpose": "Proteína Grizzly de 2 kg, Creatina Inner de 400 g y Pre Hyde: los tres básicos para entrenar, en un solo pack.",
+    "offerPrice": 67000,
+    "afiche": "assets/oferta-trio-fuerza.webp"
+  },
+  {
     "id": "oferta-duo-inner",
     "name": "Dúo Inner",
     "label": "OFERTA / CREATINA",
