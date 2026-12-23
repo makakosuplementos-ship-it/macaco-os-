@@ -1,4 +1,5 @@
 // Macaco OS — cálculos de lectura (KPIs, reportes, reposición). Funciones puras.
+import { fechaSantiago } from '../domain/estrategia/fechas.js';
 
 // ── Helpers de KPI ────────────────────────────────────────────────────────────
 export const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -19,6 +20,32 @@ export function sumarTotal(lista)  { return lista.reduce((s, v) => s + v.total, 
 export function sumarMargen(lista) { return lista.reduce((s, v) => s + v.margen, 0); }
 // Un pack son varias líneas con el mismo packId: cuenta como una sola transacción.
 export function contarTransacciones(lista) { return new Set(lista.map(v => v.packId || v.id)).size; }
+
+// Junta las líneas de cada pack en una sola venta, de la más nueva a la más antigua.
+export function agruparVentas(lista) {
+  const grupos = new Map();
+  lista.forEach(v => {
+    const k = v.packId || v.id;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(v);
+  });
+  return [...grupos.values()].map(l => l.length === 1 ? l[0] : {
+    ...l[0],
+    producto: l.map(x => `${x.producto} ×${x.cantidad}`).join(' + '),
+    cantidad: l.reduce((n, x) => n + x.cantidad, 0),
+    total:    sumarTotal(l),
+    esPack:   true,
+  }).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+}
+
+// Separa lo vendido hoy (día de Chile, sin importar la zona del celular) de lo anterior.
+export function resumenVentasHoy(ventas, ahora = new Date()) {
+  const hoy = fechaSantiago(ahora);
+  const deHoy = [], anteriores = [];
+  ventas.forEach(v => (fechaSantiago(v.fecha) === hoy ? deHoy : anteriores).push(v));
+  const lista = agruparVentas(deHoy);
+  return { total: sumarTotal(deHoy), cantidad: lista.length, lista, anteriores };
+}
 
 // Meses ('YYYY-MM') con ventas o gastos, del más reciente al más antiguo. Siempre incluye el actual.
 export function mesesConDatos(ventas, gastos = []) {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { MACACO, clp } from '../theme.js';
 import { Card, SectionTitle, Dot, Icon } from '../components/ui.jsx';
 import { Screen } from '../components/Screen.jsx';
+import { VentasHoy, VentasAnteriores } from '../components/VentasHoy.jsx';
 import { useApp, CANALES } from '../store.jsx';
 
 const stepBtn = {
@@ -56,6 +57,7 @@ export default function VentaScreen({ go }) {
   if (!product) {
     return (
       <Screen>
+        <VentasHoy ventas={ventas} onCancelar={cancelarVenta} />
         <div style={{ padding: '40px 0', textAlign: 'center', color: MACACO.textMuted }}>
           <div style={{ fontSize: 40, marginBottom: 16 }}>📦</div>
           <div style={{ fontSize: 15, fontWeight: 600 }}>Sin stock disponible</div>
@@ -134,6 +136,8 @@ export default function VentaScreen({ go }) {
 
   return (
     <Screen>
+      <VentasHoy ventas={ventas} onCancelar={cancelarVenta} />
+
       <div style={{ padding: '6px 0 16px' }}>
         <div style={{ fontSize: 11, color: MACACO.primary, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase' }}>
           Nueva entrada
@@ -406,87 +410,7 @@ export default function VentaScreen({ go }) {
         Se guarda en el celular · se envía a Supabase aunque no haya señal
       </div>
 
-      <UltimasVentas ventas={ventas} onCancelar={cancelarVenta} />
+      <VentasAnteriores ventas={ventas} onCancelar={cancelarVenta} />
     </Screen>
-  );
-}
-
-function UltimasVentas({ ventas, onCancelar }) {
-  const [confirmId, setConfirmId] = useState(null);
-  // Las líneas de un pack se muestran juntas como una sola venta.
-  const grupos = [];
-  const porPack = {};
-  ventas.forEach(v => {
-    if (v.packId && porPack[v.packId]) { porPack[v.packId].lineas.push(v); return; }
-    const g = { ...v, lineas: [v] };
-    if (v.packId) porPack[v.packId] = g;
-    grupos.push(g);
-  });
-  const recientes = grupos.slice(0, 5).map(g => g.lineas.length > 1 ? {
-    ...g,
-    producto: g.lineas.map(l => `${l.producto} ×${l.cantidad}`).join(' + '),
-    cantidad: g.lineas.reduce((n, l) => n + l.cantidad, 0),
-    total:    g.lineas.reduce((n, l) => n + l.total, 0),
-    esPack: true,
-  } : g);
-  if (recientes.length === 0) return null;
-
-  return (
-    <>
-      <div style={{ height: 1, background: MACACO.borderSoft, margin: '20px 0 16px' }} />
-      <SectionTitle>Últimas ventas</SectionTitle>
-      <Card padding={0} style={{ marginBottom: 8 }}>
-        {recientes.map((v, i) => {
-          const fecha = new Date(v.fecha).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
-          const dia   = new Date(v.fecha).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
-          const esHoy = new Date(v.fecha).toDateString() === new Date().toDateString();
-          return (
-            <div key={v.id} style={{
-              display: 'flex', alignItems: 'center', padding: '11px 14px', gap: 10,
-              borderBottom: i === recientes.length - 1 ? 'none' : `1px solid ${MACACO.borderSoft}`,
-            }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {v.producto}
-                </div>
-                <div style={{ fontSize: 11, color: MACACO.textMuted, marginTop: 1 }}>
-                  {v.esPack ? 'Pack' : `×${v.cantidad}`} · {esHoy ? fecha : dia}
-                  {v.cliente ? ` · ${v.cliente}` : ''}
-                </div>
-              </div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
-                {clp(v.total)}
-              </div>
-              {confirmId === v.id ? (
-                <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                  <button onClick={() => { onCancelar(v.id); setConfirmId(null); }} style={{
-                    padding: '5px 10px', borderRadius: 7,
-                    background: 'rgba(255,77,77,0.15)', border: '1px solid rgba(255,77,77,0.4)',
-                    color: MACACO.danger, fontSize: 11, fontWeight: 700,
-                    cursor: 'pointer', fontFamily: 'inherit',
-                  }}>Sí</button>
-                  <button onClick={() => setConfirmId(null)} style={{
-                    padding: '5px 8px', borderRadius: 7,
-                    background: MACACO.cardElev, border: `1px solid ${MACACO.border}`,
-                    color: MACACO.textMuted, fontSize: 11, fontWeight: 600,
-                    cursor: 'pointer', fontFamily: 'inherit',
-                  }}>No</button>
-                </div>
-              ) : (
-                <button onClick={() => setConfirmId(v.id)} style={{
-                  padding: '5px 10px', borderRadius: 7,
-                  background: 'transparent', border: `1px solid ${MACACO.border}`,
-                  color: MACACO.textMuted, fontSize: 10.5, fontWeight: 600,
-                  cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0,
-                }}>Anular</button>
-              )}
-            </div>
-          );
-        })}
-      </Card>
-      <div style={{ fontSize: 11, color: MACACO.textMuted, textAlign: 'center', marginBottom: 8 }}>
-        Anular devuelve el stock y ajusta la caja
-      </div>
-    </>
   );
 }

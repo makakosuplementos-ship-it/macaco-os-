@@ -32,6 +32,14 @@ export const MACACO = {
   serieNeutra:   'rgba(255,255,255,0.22)',
 };
 
+// Identidad oficial MAKAKO FIT.
+export const MARCA = {
+  negro:    '#141516',
+  amarillo: '#edc003',
+  rojo:     '#cc0000',
+  fuente:   "'REM', Inter, sans-serif",
+};
+
 export const clp = (n) => {
   if (n === 0) return '$0';
   const s = Math.round(Math.abs(n)).toString();

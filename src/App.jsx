@@ -128,7 +128,7 @@ function DBStatusBadge({ error, sync, onReintentar }) {
   );
 }
 
-const APP_VERSION = '1796996013';
+const APP_VERSION = '1797985800';
 
 function AppInner() {
   const [screen, setScreen]           = useState('cerebro');
